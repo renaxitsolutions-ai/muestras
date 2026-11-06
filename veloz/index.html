@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>VELOZ Marketplace</title>
+  <meta name="description" content="Publica en todas las plataformas a la vez, busca carros y piezas en todas y recibe alarmas.">
+  <meta name="theme-color" content="#0E0B0C">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="img/icono-192.png">
+  <link rel="apple-touch-icon" href="img/icono-192.png">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Syne:wght@700;800&display=swap">
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+  <!-- Aquí app.js dibuja la pantalla actual -->
+  <div id="app"></div>
+
+  <!-- Mensaje flotante (toast) para avisos cortos -->
+  <div id="aviso-flotante" role="status" aria-live="polite" hidden></div>
+
+  <noscript>Activa JavaScript para usar VELOZ.</noscript>
+
+  <!-- El orden importa: cada archivo usa funciones de los anteriores -->
+  <script src="js/datos.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/alertas.js"></script>
+  <script src="js/publicaciones.js"></script>
+  <script src="js/busqueda.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
