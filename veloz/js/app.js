@@ -24,12 +24,15 @@ const estado = {
   busquedaHecha: null,  // resultado de la última búsqueda
   busquedaGuardada: false,
   buscando: false,
-  progreso: 0
+  progreso: 0,
+  fotoContenido: null,  // foto elegida para un contenido nuevo
+  escribiendo: null,    // id del contenido que la IA está escribiendo
+  progresoIA: 0
 };
 
 const PANTALLAS_SIN_SESION = ['login', 'registro'];
 // Pantallas sin formularios: se pueden redibujar cuando llega una alerta
-const PANTALLAS_VIVAS = ['inicio', 'vender', 'publicacion', 'alertas'];
+const PANTALLAS_VIVAS = ['inicio', 'vender', 'publicacion', 'alertas', 'crear', 'contenido'];
 const EMOJI_TIPO = { producto: '🛍️', vehiculo: '🚗', pieza: '⚙️' };
 
 /* ---------- Navegación ---------- */
@@ -55,6 +58,7 @@ function abrir(pantalla, datos = null) {
   estado.datos = datos;
   estado.confirmar = null;
   if (pantalla === 'nueva') estado.fotoNueva = null;
+  if (pantalla === 'nuevo-contenido') estado.fotoContenido = null;
   if (pantalla !== 'buscar') estado.buscando = false;
   pintar();
   window.scrollTo(0, 0);
@@ -158,7 +162,9 @@ const TRAZOS = {
   ajustes: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
   check: '<path d="M5 12l5 5 9-10"/>',
   camara: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
-  rayo: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>'
+  rayo: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+  chispa: '<path d="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9z"/><path d="M18.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>',
+  copiar: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 00-1-1H5a1 1 0 00-1 1v10a1 1 0 001 1h3"/>'
 };
 
 function icono(nombre) {
@@ -184,8 +190,8 @@ function encabezado(titulo, conVolver = false, derecha = '') {
 
 function barraNavegacion() {
   const sinLeer = alertasSinLeer(usuarioActual().id);
-  const pestanas = [['inicio', 'Inicio', 'inicio'], ['vender', 'Vender', 'vender'], ['buscar', 'Buscar', 'buscar'], ['alertas', 'Alertas', 'campana'], ['perfil', 'Perfil', 'perfil']];
-  const actual = { nueva: 'vender', publicacion: 'vender', resultado: 'buscar', ajustes: 'alertas' }[estado.pantalla] || estado.pantalla;
+  const pestanas = [['inicio', 'Inicio', 'inicio'], ['vender', 'Vender', 'vender'], ['crear', 'Crear', 'chispa'], ['buscar', 'Buscar', 'buscar'], ['alertas', 'Alertas', 'campana']];
+  const actual = { nueva: 'vender', publicacion: 'vender', resultado: 'buscar', ajustes: 'alertas', 'nuevo-contenido': 'crear', contenido: 'crear' }[estado.pantalla] || estado.pantalla;
   return `<nav class="barra-nav" aria-label="Navegación principal">
     ${pestanas.map(([destino, texto, ic]) => {
       const activa = actual === destino;
@@ -216,7 +222,7 @@ function sigla(idPlataforma, estadoPl = '') {
   return `<span class="sigla ${estadoPl ? 'sigla-' + estadoPl : ''}" title="${esc(p.nombre)}${estadoPl ? ': ' + ESTADOS_PLATAFORMA[estadoPl] : ''}">${p.sigla}</span>`;
 }
 
-const ETIQUETA_ALERTA = { publicacion: 'Publicación', interes: 'Interesado', busqueda: 'Búsqueda', precio: 'Precio', venta: 'Venta' };
+const ETIQUETA_ALERTA = { publicacion: 'Publicación', interes: 'Interesado', busqueda: 'Búsqueda', precio: 'Precio', venta: 'Venta', contenido: 'Contenido' };
 
 function itemAlerta(a) {
   const contenido = `<span class="tipo-alerta tipo-${a.tipo}">${ETIQUETA_ALERTA[a.tipo]}</span>
@@ -301,9 +307,9 @@ function pantallaInicio() {
   const interesados = activas.reduce((s, p) => s + p.interesadosTotal, 0);
   const guardadas = busquedasDe(u.id).length;
   const alertas = alertasDe(u.id).slice(0, 3);
-  const sinLeer = alertasSinLeer(u.id);
+  const vistas = vistasDelMes(u.id);
 
-  return `${encabezado('', false, `<button class="boton-icono" data-accion="pestana" data-destino="alertas" aria-label="Alertas${sinLeer ? ` (${sinLeer} sin leer)` : ''}">${icono('campana')}${sinLeer ? `<span class="contador">${sinLeer}</span>` : ''}</button>`)}
+  return `${encabezado('', false, `<button class="avatar-mini" data-accion="ir" data-destino="perfil" aria-label="Tu perfil">${esc(iniciales(u.nombre))}</button>`)}
   <main class="contenido">
     <div class="bloque">
       <p class="saludo">Hola, ${esc(primerNombre(u.nombre))}</p>
@@ -320,10 +326,16 @@ function pantallaInicio() {
         <span class="accion-titulo">Buscar en todas</span>
         <span class="accion-texto">Carros y piezas por precio, calidad y cercanía.</span>
       </button>
+      <button class="accion-grande accion-ia accion-ancha" data-accion="pestana" data-destino="crear">
+        ${icono('chispa')}
+        <span class="accion-titulo">Crear con IA</span>
+        <span class="accion-texto">Escribe una idea y la IA la publica en ${REDES.length} apps a la vez.</span>
+      </button>
     </div>
-    <div class="metricas">
+    <div class="metricas metricas-4">
       <button class="metrica" data-accion="pestana" data-destino="vender"><strong>${activas.length}</strong><span>Publicaciones activas</span></button>
       <button class="metrica" data-accion="pestana" data-destino="vender"><strong>${interesados}</strong><span>Interesados</span></button>
+      <button class="metrica" data-accion="pestana" data-destino="crear"><strong data-vista="mes">${compacto(vistas)}</strong><span>Vistas de tu contenido</span></button>
       <button class="metrica" data-accion="pestana" data-destino="buscar"><strong>${guardadas}</strong><span>Búsquedas con alarma</span></button>
     </div>
     <div class="fila-titulo">
@@ -750,7 +762,7 @@ function pantallaAjustes() {
 function pantallaPerfil() {
   const u = usuarioActual();
   const c = estado.confirmar;
-  return `${encabezado('Perfil')}
+  return `${encabezado('Perfil', true)}
   <main class="contenido">
     <div class="perfil-cabecera">
       <div class="avatar" aria-hidden="true">${esc(iniciales(u.nombre))}</div>
@@ -765,7 +777,11 @@ function pantallaPerfil() {
     <ul class="lista">
       ${PLATAFORMAS.map(p => `<li class="plataforma-fila">${sigla(p.id)}<span class="linea-info"><strong>${p.nombre}</strong><small>${p.conexion}${p.id === 'supercarros' ? ' · solo vehículos' : ''}</small></span><span class="pill pill-publicado">Conectada (demo)</span></li>`).join('')}
     </ul>
-    <p class="nota">«API oficial»: VELOZ publica directo. «Asistida»: VELOZ prepara el anuncio con fotos y texto, y lo abre listo para publicar. En esta versión todo se simula.</p>
+    <h2 class="seccion-titulo">Redes para contenido</h2>
+    <ul class="lista">
+      ${REDES.map(r => `<li class="plataforma-fila">${siglaRed(r.id)}<span class="linea-info"><strong>${r.nombre}</strong><small>${r.conexion}</small></span><span class="pill pill-publicado">Conectada (demo)</span></li>`).join('')}
+    </ul>
+    <p class="nota">«API oficial»: VELOZ publica directo. «Asistida»: VELOZ prepara el anuncio o el contenido y lo abre listo para publicar. En esta versión todo se simula.</p>
 
     <div class="lista-acciones">
       <button class="boton boton-suave ancho" data-accion="ir" data-destino="ajustes">${icono('campana')} Alarmas y notificaciones</button>
@@ -780,9 +796,247 @@ function pantallaPerfil() {
         ${c === 'reiniciar' ? 'Toca otra vez para borrar todo' : 'Restablecer datos de prueba'}
       </button>
     </div>
-    <p class="nota">VELOZ 2.0 · Los datos se guardan solo en este dispositivo. <a class="enlace" href="privacidad.html" target="_blank" rel="noopener">Política de privacidad</a></p>
+    <p class="nota">VELOZ 3.0 · Los datos se guardan solo en este dispositivo. <a class="enlace" href="privacidad.html" target="_blank" rel="noopener">Política de privacidad</a></p>
   </main>
   ${barraNavegacion()}`;
+}
+
+/* ---------- Crear con IA ---------- */
+
+function siglaRed(idRed, estadoRed = '') {
+  const r = buscarRed(idRed);
+  const clase = estadoRed && estadoRed !== 'listo' ? 'sigla-' + estadoRed : '';
+  return `<span class="sigla ${clase}" title="${esc(r.nombre)}${estadoRed ? ': ' + ESTADOS_RED[estadoRed] : ''}">${r.sigla}</span>`;
+}
+
+function tarjetaContenido(c) {
+  const cuenta = contarRedes(c);
+  const resumen = c.estado === 'borrador'
+    ? 'Borrador · textos listos para revisar'
+    : cuenta.pendiente ? `Publicando en ${c.redes.length} apps…` : `${compacto(vistasContenido(c))} vistas en ${cuenta.publicado} ${cuenta.publicado === 1 ? 'app' : 'apps'}`;
+  return `<button class="tarjeta-pub" data-accion="ver-contenido" data-id="${c.id}">
+    ${foto(c, 'foto foto-mini')}
+    <span class="linea-info">
+      <span class="nombre-producto">${esc(c.titulo)}</span>
+      <span class="siglas">${c.redes.map(r => siglaRed(r.id, r.estado)).join('')}</span>
+      <span class="detalle" ${c.estado === 'publicado' && !cuenta.pendiente ? `data-vista="tarjeta:${c.id}"` : ''}>${resumen}</span>
+    </span>
+  </button>`;
+}
+
+const NOTA_DEMO_IA = '<p class="nota nota-demo">Modo demostración: los textos los escribe una IA de prueba dentro del teléfono y las vistas se simulan. En la versión real se usan las APIs oficiales de cada red.</p>';
+
+function pantallaCrear() {
+  const u = usuarioActual();
+  const vistas = vistasDelMes(u.id);
+  const cobro = cobroDelMes(vistas);
+  const lista = contenidosDe(u.id);
+  return `${encabezado('Crear con IA')}
+  <main class="contenido">
+    <section class="resultados-mes" aria-live="polite">
+      <p class="etiqueta">Resultados de este mes</p>
+      <div class="cifras">
+        <div><strong data-vista="mes">${compacto(vistas)}</strong><span>vistas generadas</span></div>
+        <div><strong data-vista="cobro">${dinero(cobro)}</strong><span>cobro por resultados</span></div>
+      </div>
+      <div class="barra-tope" role="img" aria-label="Cobro del mes: ${dinero(cobro)} de un tope de ${dinero(COBRO.topeMes)}"><i data-vista="barra" style="width:${Math.round(cobro / COBRO.topeMes * 100)}%"></i></div>
+      <p class="nota">${dinero(COBRO.porMil)} por cada 1,000 vistas. Las primeras ${COBRO.gratisPorMes.toLocaleString('en-US')} del mes son gratis y nunca pagas más de ${dinero(COBRO.topeMes)}. Precios propuestos.</p>
+    </section>
+    <button class="accion-grande accion-ia" data-accion="ir" data-destino="nuevo-contenido">
+      ${icono('chispa')}
+      <span class="accion-titulo">Nuevo contenido</span>
+      <span class="accion-texto">Escribe una idea y la IA la adapta a ${REDES.length} apps.</span>
+    </button>
+    <h2 class="seccion-titulo">Tus contenidos</h2>
+    ${lista.length ? `<div class="lista">${lista.map(tarjetaContenido).join('')}</div>` : estadoVacio('Todavía no has creado contenido.')}
+    ${NOTA_DEMO_IA}
+  </main>
+  ${barraNavegacion()}`;
+}
+
+function pantallaNuevoContenido() {
+  return `${encabezado('Nuevo contenido', true)}
+  <main class="contenido">
+    <form id="form-contenido" class="formulario" novalidate>
+      <div class="campo">
+        <label for="c-idea">Tu idea</label>
+        <textarea id="c-idea" name="idea" maxlength="280" placeholder="Ej.: Llegaron gomas nuevas para Corolla y Civic, con instalación incluida" required></textarea>
+        <small class="ayuda">La IA la convierte en un texto distinto para cada app.</small>
+      </div>
+      <div class="dos-columnas">
+        <div class="campo">
+          <label for="c-producto">Producto (opcional)</label>
+          <input id="c-producto" name="producto" type="text" maxlength="60" placeholder="Gomas R16">
+        </div>
+        <div class="campo">
+          <label for="c-precio">Precio (opcional)</label>
+          <input id="c-precio" name="precio" type="number" inputmode="numeric" min="1" step="1" placeholder="4500">
+        </div>
+      </div>
+      <fieldset class="campo">
+        <legend>Objetivo</legend>
+        <div class="segmento">
+          ${Object.entries(OBJETIVOS).map(([k, t], i) => `<label><input type="radio" name="objetivo" value="${k}" ${i === 0 ? 'checked' : ''}><span>${t}</span></label>`).join('')}
+        </div>
+      </fieldset>
+      <div class="campo">
+        <label for="c-tono">Tono</label>
+        <select id="c-tono" name="tono">${Object.entries(TONOS).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select>
+      </div>
+      <div class="campo">
+        <span class="etiqueta-campo">Foto (opcional)</span>
+        <label class="subir-foto">
+          <input id="foto-contenido" type="file" accept="image/*" class="oculto-visual">
+          <span id="vista-foto-contenido" class="vista-foto">${icono('camara')}<span>Toca para elegir una foto</span></span>
+        </label>
+        <small class="ayuda">Instagram, TikTok y YouTube necesitan una foto o un video.</small>
+      </div>
+      <fieldset class="campo">
+        <legend>Publicar en</legend>
+        <div class="opciones">
+          ${REDES.map(r => `<label class="opcion">
+            <input type="checkbox" name="redes" value="${r.id}" checked>
+            ${siglaRed(r.id)}
+            <span><strong>${r.nombre}</strong><small>${r.formato} · ${r.conexion}</small></span>
+          </label>`).join('')}
+        </div>
+      </fieldset>
+      <p class="error" hidden></p>
+      <button class="boton boton-principal ancho" type="submit">${icono('chispa')}<span>Escribir con IA para <span id="contador-redes">${REDES.length}</span> apps</span></button>
+    </form>
+  </main>`;
+}
+
+/** Actualiza en su lugar los números de vistas (sin redibujar la pantalla). */
+function actualizarVistas() {
+  const u = usuarioActual();
+  if (!u) return;
+  const vistasMes = vistasDelMes(u.id);
+  const cobro = cobroDelMes(vistasMes);
+  document.querySelectorAll('[data-vista]').forEach(el => {
+    const [clave, id, red] = el.dataset.vista.split(':');
+    const c = id && buscarContenido(id);
+    if (clave === 'mes') el.textContent = compacto(vistasMes);
+    else if (clave === 'cobro') el.textContent = dinero(cobro);
+    else if (clave === 'barra') el.style.width = Math.round(cobro / COBRO.topeMes * 100) + '%';
+    else if (!c) return;
+    else if (clave === 'total') el.textContent = vistasContenido(c).toLocaleString('en-US');
+    else if (clave === 'aporte') el.textContent = dinero(aporteContenido(c));
+    else if (clave === 'red') el.textContent = `${vistasRed(c, c.redes.find(r => r.id === red)).toLocaleString('en-US')} vistas`;
+    else if (clave === 'tarjeta') { const n = contarRedes(c).publicado; el.textContent = `${compacto(vistasContenido(c))} vistas en ${n} ${n === 1 ? 'app' : 'apps'}`; }
+  });
+}
+
+/** Muestra a la IA «escribiendo» una red tras otra. */
+function animarEscritura(id) {
+  estado.escribiendo = id;
+  estado.progresoIA = 0;
+  pintar();
+  const total = buscarContenido(id).redes.length;
+  const paso = () => {
+    if (estado.escribiendo !== id) return;
+    estado.progresoIA++;
+    if (estado.progresoIA >= total) estado.escribiendo = null;
+    if (estado.pantalla === 'contenido') pintar();
+    if (estado.escribiendo) setTimeout(paso, 380);
+  };
+  setTimeout(paso, 380);
+}
+
+function tarjetaTexto(c, idRed, conCopiar) {
+  const r = buscarRed(idRed);
+  const texto = c.textos[idRed];
+  return `<article class="texto-red">
+    <div class="texto-red-cab">
+      ${siglaRed(idRed)}
+      <span class="linea-info"><strong>${r.nombre}</strong><small>${r.formato} · ${texto.length} caracteres</small></span>
+      ${conCopiar ? `<button class="boton-icono" data-accion="copiar-texto" data-id="${c.id}" data-red="${idRed}" aria-label="Copiar texto para ${r.nombre}">${icono('copiar')}</button>` : ''}
+    </div>
+    <p class="texto-ia">${esc(texto)}</p>
+  </article>`;
+}
+
+function pantallaContenido() {
+  const c = buscarContenido(estado.datos);
+  if (!c) return `${encabezado('Contenido', true)}<main class="contenido">${estadoVacio('Este contenido ya no existe.')}</main>`;
+  const cabecera = `<div class="cabecera-pub">
+      ${foto(c, 'foto foto-media')}
+      <div class="bloque">
+        <h2 class="nombre-detalle">${esc(c.titulo)}</h2>
+        ${c.precio ? `<p class="precio precio-grande">${dinero(c.precio)}</p>` : ''}
+        <p class="detalle">${OBJETIVOS[c.objetivo]} · Tono ${TONOS[c.tono].toLowerCase()}</p>
+      </div>
+    </div>`;
+
+  // 1. La IA está escribiendo
+  if (estado.escribiendo === c.id) {
+    return `${encabezado('Contenido', true)}
+    <main class="contenido">
+      ${cabecera}
+      <section class="progreso-busqueda" aria-live="polite">
+        <h2 class="seccion-titulo">La IA está escribiendo para cada app…</h2>
+        <ul class="lista">
+          ${c.redes.map((r, i) => {
+            const clase = i < estado.progresoIA ? 'listo' : i === estado.progresoIA ? 'activo' : '';
+            const texto = i < estado.progresoIA ? 'Listo' : i === estado.progresoIA ? 'Escribiendo…' : 'En espera';
+            return `<li class="progreso-fila ${clase}">${siglaRed(r.id)}<span>${buscarRed(r.id).nombre}</span><span class="progreso-texto">${texto}</span></li>`;
+          }).join('')}
+        </ul>
+      </section>
+    </main>`;
+  }
+
+  // 2. Borrador: revisar los textos y publicar
+  if (c.estado === 'borrador') {
+    return `${encabezado('Contenido', true)}
+    <main class="contenido">
+      ${cabecera}
+      <section class="estado-pub"><p class="pill pill-cola">Borrador</p><p class="nota">Revisa lo que escribió la IA para cada app. Puedes copiar cualquier texto o pedir otra versión.</p></section>
+      <h2 class="seccion-titulo">Textos de la IA</h2>
+      <div class="lista">${c.redes.map(r => tarjetaTexto(c, r.id, true)).join('')}</div>
+      <div class="lista-acciones">
+        <button class="boton boton-suave ancho" data-accion="regenerar" data-id="${c.id}">${icono('chispa')} Escribir otra versión</button>
+        <button class="boton boton-principal ancho" data-accion="publicar-contenido" data-id="${c.id}">Publicar en ${c.redes.length} apps a la vez</button>
+      </div>
+      ${NOTA_DEMO_IA}
+    </main>`;
+  }
+
+  // 3. Publicado: estado por app, vistas y cobro
+  const cuenta = contarRedes(c);
+  const total = vistasContenido(c);
+  const resumen = cuenta.pendiente
+    ? `<p class="pill pill-publicando">Publicando</p><p class="nota">Subiendo a ${c.redes.length} apps a la vez…</p>`
+    : `<p class="pill pill-publicado">Publicado en ${cuenta.publicado} de ${c.redes.length}</p>
+       <p class="total-vistas" data-vista="total:${c.id}">${total.toLocaleString('en-US')}</p>
+       <p class="nota">vistas en total · suma <span data-vista="aporte:${c.id}">${dinero(aporteContenido(c))}</span> al cobro por resultados (${dinero(COBRO.porMil)} por cada 1,000)</p>`;
+  const filas = c.redes.map(r => {
+    const red = buscarRed(r.id);
+    let accion = '';
+    if (r.estado === 'error') {
+      accion = red.requiereFoto && !c.foto
+        ? `<label class="boton boton-pequeno boton-secundario">${icono('camara')} Agregar foto<input id="foto-cont-pub" data-id="${c.id}" type="file" accept="image/*" class="oculto-visual"></label>`
+        : `<button class="boton boton-pequeno boton-secundario" data-accion="reintentar-red" data-id="${c.id}" data-red="${r.id}">Reintentar</button>`;
+    }
+    const detalle = r.estado === 'publicado' ? `${vistasRed(c, r).toLocaleString('en-US')} vistas` : r.estado === 'error' ? esc(r.error) : r.estado === 'publicando' ? 'Subiendo…' : 'Esperando su turno';
+    return `<li class="plataforma-fila">
+      ${siglaRed(r.id, r.estado)}
+      <span class="linea-info"><strong>${red.nombre}</strong><small ${r.estado === 'publicado' ? `data-vista="red:${c.id}:${r.id}"` : ''}>${detalle}</small></span>
+      <span class="pill pill-${r.estado}">${ESTADOS_RED[r.estado]}</span>
+      ${accion ? `<span class="fila-accion">${accion}</span>` : ''}
+    </li>`;
+  }).join('');
+
+  return `${encabezado('Contenido', true)}
+  <main class="contenido">
+    ${cabecera}
+    <section class="estado-pub" aria-live="polite">${resumen}</section>
+    <h2 class="seccion-titulo">Apps</h2>
+    <ul class="lista">${filas}</ul>
+    <h2 class="seccion-titulo">Textos publicados</h2>
+    <div class="lista">${c.redes.map(r => tarjetaTexto(c, r.id, true)).join('')}</div>
+    ${NOTA_DEMO_IA}
+  </main>`;
 }
 
 const PANTALLAS = {
@@ -796,7 +1050,10 @@ const PANTALLAS = {
   resultado: pantallaResultado,
   alertas: pantallaAlertas,
   ajustes: pantallaAjustes,
-  perfil: pantallaPerfil
+  perfil: pantallaPerfil,
+  crear: pantallaCrear,
+  'nuevo-contenido': pantallaNuevoContenido,
+  contenido: pantallaContenido
 };
 
 /* =========================================================
@@ -877,6 +1134,35 @@ document.addEventListener('click', (evento) => {
       break;
 
     case 'ver-publicacion': ir('publicacion', id); break;
+    case 'ver-contenido': ir('contenido', id); break;
+
+    case 'regenerar':
+      regenerarTextos(id);
+      animarEscritura(id);
+      break;
+
+    case 'publicar-contenido': {
+      const n = publicarContenido(id);
+      if (n) mostrarToast(`Publicando en ${n} apps a la vez…`);
+      pintar();
+      break;
+    }
+
+    case 'reintentar-red':
+      reintentarRed(id, boton.dataset.red);
+      pintar();
+      break;
+
+    case 'copiar-texto': {
+      const c = buscarContenido(id);
+      const texto = c && c.textos[boton.dataset.red];
+      const red = buscarRed(boton.dataset.red);
+      if (!texto) break;
+      const listo = () => mostrarToast(`Texto para ${red.nombre} copiado`);
+      if (navigator.clipboard) navigator.clipboard.writeText(texto).then(listo, () => mostrarToast('No se pudo copiar. Mantén presionado el texto para copiarlo.'));
+      else mostrarToast('Mantén presionado el texto para copiarlo.');
+      break;
+    }
     case 'ver-resultado': ir('resultado', id); break;
 
     case 'reintentar':
@@ -1023,6 +1309,24 @@ document.addEventListener('submit', (evento) => {
       break;
     }
 
+    case 'form-contenido': {
+      const idea = valores.idea.trim();
+      const ids = datos.getAll('redes');
+      const precio = valores.precio === '' ? 0 : Math.round(Number(valores.precio));
+      if (idea.length < 10) return mostrarError(formulario, 'Cuenta tu idea con un poco más de detalle (mínimo 10 letras).');
+      if (valores.precio !== '' && (!precio || precio < 1)) return mostrarError(formulario, 'El precio debe ser mayor que cero, o déjalo vacío.');
+      if (!ids.length) return mostrarError(formulario, 'Elige al menos una app.');
+      const c = crearContenido({ idea, producto: valores.producto.trim(), precio, objetivo: valores.objetivo, tono: valores.tono, foto: estado.fotoContenido }, ids);
+      if (!c) return mostrarError(formulario, 'No hay espacio para guardar la foto. Prueba con una foto más pequeña.');
+      document.activeElement.blur();
+      estado.historial = [{ pantalla: 'crear', datos: null }];
+      estado.pantalla = 'contenido';
+      estado.datos = c.id;
+      window.scrollTo(0, 0);
+      animarEscritura(c.id);
+      break;
+    }
+
     case 'form-precio': {
       const precio = Math.round(Number(valores.precio));
       if (!precio || precio < 1) return mostrarError(formulario, 'Escribe un precio mayor que cero.');
@@ -1066,6 +1370,27 @@ document.addEventListener('change', (evento) => {
       mostrarToast('Foto agregada. Reintentando…');
       pintar();
     });
+  }
+
+  if (el.id === 'foto-contenido') {
+    leerImagen(el.files[0], url => {
+      estado.fotoContenido = url;
+      document.getElementById('vista-foto-contenido').innerHTML = `<img src="${url}" alt="Vista previa de la foto">`;
+    });
+  }
+
+  if (el.id === 'foto-cont-pub') {
+    const id = el.dataset.id;
+    leerImagen(el.files[0], url => {
+      if (!agregarFotoContenido(id, url)) { mostrarToast('No hay espacio para esa foto. Prueba con una más pequeña.'); return; }
+      buscarContenido(id).redes.filter(r => r.estado === 'error').forEach(r => reintentarRed(id, r.id));
+      mostrarToast('Foto agregada. Reintentando…');
+      pintar();
+    });
+  }
+
+  if (el.form && el.form.id === 'form-contenido' && el.name === 'redes') {
+    document.getElementById('contador-redes').textContent = document.querySelectorAll('#form-contenido input[name="redes"]:checked').length;
   }
 
   if (el.form && el.form.id === 'form-publicar') {
@@ -1122,10 +1447,14 @@ function iniciarApp() {
     if (!usuarioActual()) return;
     const cambioPublicaciones = simularPublicaciones();
     const cambioBusquedas = simularBusquedas();
+    const cambioContenidos = simularContenidos();
     procesarAlertas();
     const puedeRedibujar = PANTALLAS_VIVAS.includes(estado.pantalla) && estado.confirmar !== 'precio' && !campoActivo();
-    if ((cambioPublicaciones || cambioBusquedas) && puedeRedibujar) pintar();
-    else actualizarContadores();
+    if ((cambioPublicaciones || cambioBusquedas || cambioContenidos.estado) && puedeRedibujar) pintar();
+    else {
+      actualizarContadores();
+      if (cambioContenidos.vistas) actualizarVistas(); // solo los números, sin redibujar
+    }
   }, 2000);
 
   registrarServiceWorker();

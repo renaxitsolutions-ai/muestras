@@ -1,7 +1,7 @@
 {
   "name": "VELOZ Marketplace",
   "short_name": "VELOZ",
-  "description": "Publica en todas las plataformas a la vez, busca carros y piezas en todas y recibe alarmas.",
+  "description": "Publica anuncios y contenido con IA en todas las apps a la vez, busca carros y piezas en todas y recibe alarmas.",
   "lang": "es-DO",
   "start_url": "./index.html",
   "scope": "./",

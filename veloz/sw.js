@@ -7,7 +7,7 @@
    Si cambias algún archivo, sube el número de CACHE.
    ========================================================= */
 
-const CACHE = 'veloz-v2';
+const CACHE = 'veloz-v3';
 const ARCHIVOS = [
   './',
   'index.html',
@@ -18,6 +18,7 @@ const ARCHIVOS = [
   'js/alertas.js',
   'js/publicaciones.js',
   'js/busqueda.js',
+  'js/contenido.js',
   'js/app.js',
   'manifest.json',
   'img/icono-192.png',

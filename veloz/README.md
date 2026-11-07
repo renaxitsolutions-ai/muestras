@@ -1,7 +1,7 @@
-# VELOZ 2.0 — Publica en todas. Busca en todas.
+# VELOZ 3.0 — Publica en todas. Busca en todas.
 
 Sistema para publicar un producto (hasta un carro) en varias plataformas a la
-vez, buscar carros y piezas en todas al mismo tiempo comparando precio, calidad
+vez, crear contenido con IA y publicarlo en varias apps al mismo tiempo, buscar carros y piezas en todas al mismo tiempo comparando precio, calidad
 y cercanía, y recibir alarmas de todo lo que pasa.
 
 Proyecto grupal de Programación / Desarrollo de Aplicaciones.
@@ -39,8 +39,16 @@ RD$ 900,000) que dispara una alarma unos 30 segundos después de abrir la app.
 - Compara cada anuncio con el promedio de anuncios parecidos
 - Búsquedas guardadas que avisan cuando aparece algo nuevo
 
+**Crear con IA (nuevo en 3.0)**
+- Escribes una idea (con producto, precio y foto si quieres), eliges objetivo y tono
+- La IA escribe un texto distinto para Instagram, TikTok, Facebook, YouTube Shorts y Estados de WhatsApp
+- Revisas, copias o pides otra versión, y publicas en todas a la vez
+- Vistas por app y del mes; avisos al llegar a 1,000, 5,000, 10,000… vistas
+- Cobro por resultados (propuesta): RD$ 25 por cada 1,000 vistas, las primeras 1,000 del mes gratis, tope RD$ 1,500
+- En esta demo la IA es un generador de plantillas dentro del teléfono y las vistas se simulan
+
 **Alarmas y notificaciones**
-- Publicación lista o con error, nuevo interesado, coincidencia de búsqueda, cambio de precio, retiro por venta
+- Publicación lista o con error, nuevo interesado, coincidencia de búsqueda, cambio de precio, retiro por venta, contenido publicado y metas de vistas
 - Cada tipo se puede activar o apagar
 - Sonido de alarma y notificaciones del teléfono
 
@@ -57,6 +65,7 @@ RD$ 900,000) que dispara una alarma unos 30 segundos después de abrir la app.
 | `js/alertas.js` | Sistema de alarmas: lista, ajustes, sonido y notificaciones |
 | `js/publicaciones.js` | Publicar en varias plataformas, estados, precio y venta |
 | `js/busqueda.js` | Buscar en todas, puntaje, comparación y búsquedas guardadas |
+| `js/contenido.js` | Contenido con IA: textos por red, publicación, vistas y cobro por resultados |
 | `js/app.js` | Pantallas, navegación, eventos y simulación cada 2 segundos |
 | `manifest.json` | Nombre, colores e íconos para instalar la app |
 | `sw.js` | Service worker: abre sin internet y muestra notificaciones |

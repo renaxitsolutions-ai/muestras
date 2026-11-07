@@ -11,7 +11,7 @@
    ========================================================= */
 
 const PREFIJO = 'veloz_';     // todas las claves empiezan así
-const VERSION_DATOS = 2;      // si cambia, se recargan los datos de prueba
+const VERSION_DATOS = 3;      // si cambia, se recargan los datos de prueba
 const memoria = {};           // respaldo si el navegador bloquea localStorage
 
 /** Lee un dato guardado. Si no existe, devuelve el valor por defecto. */
@@ -172,11 +172,13 @@ function iniciarDatos() {
   guardar('usuarios', [{ ...USUARIO_DEMO, claveHash: hashClave(USUARIO_DEMO.correo, CLAVE_DEMO), creado: ahora }]);
   guardar('publicaciones', publicacionesDemo(ahora));
   guardar('listados', LISTADOS_DEMO);
+  guardar('contenidos', contenidosDemo(ahora));
   guardar('busquedas', [{
     id: 'b-demo', usuarioId: 'u-demo', texto: 'corolla', tipo: 'vehiculo', precioMax: 900000, distanciaMax: 0,
     creado: ahora, proximaRevision: ahora + 30000, coincidencias: 0
   }]);
   guardar('alertas', [
+    { id: 'a-demo-0', usuarioId: 'u-demo', tipo: 'contenido', texto: '«Gomas 205/55 R16» llegó a 10,000 vistas entre 5 apps.', fecha: ahora - 1800000, leida: true, enlace: { pantalla: 'contenido', datos: 'c-demo-1' } },
     { id: 'a-demo-1', usuarioId: 'u-demo', tipo: 'interes', texto: 'Nuevo interesado en SuperCarros: «¿Acepta traspaso?» — Honda Accord 2013', fecha: ahora - 3600000, leida: true, enlace: { pantalla: 'publicacion', datos: 'v-demo-1' } },
     { id: 'a-demo-2', usuarioId: 'u-demo', tipo: 'publicacion', texto: '«Laptop 15 pulgadas, 16 GB RAM» se publicó en 3 de 3 plataformas.', fecha: ahora - 6 * 3600000, leida: true, enlace: { pantalla: 'publicacion', datos: 'v-demo-2' } }
   ]);

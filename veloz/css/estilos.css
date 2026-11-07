@@ -744,3 +744,65 @@ label.boton { position: relative; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- Contenido con IA ---------- */
+.accion-ancha { grid-column: 1 / -1; }
+.accion-ia {
+  background: radial-gradient(circle at 88% 12%, rgba(255, 77, 94, 0.32), transparent 55%), var(--carbon-2);
+  border: 1px solid var(--rubi);
+  color: var(--marfil);
+}
+.accion-ia svg.icono { color: var(--neon); }
+.metricas-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.avatar-mini {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--rubi-oscuro), var(--rubi));
+  color: var(--blanco);
+  font-weight: 700;
+  font-size: 15px;
+}
+.resultados-mes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 18px;
+  background: radial-gradient(circle at 90% 0%, var(--vino-suave), var(--carbon) 70%);
+  border: 1px solid var(--grafito);
+}
+.cifras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.cifras div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cifras strong { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cifras span { font-size: 13px; color: var(--texto-3); }
+.barra-tope { height: 8px; border-radius: 999px; background: var(--carbon-2); overflow: hidden; }
+.barra-tope i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--rubi-oscuro), var(--neon)); }
+.texto-red {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  background: var(--carbon);
+  border: 1px solid var(--grafito);
+  border-radius: 16px;
+}
+.texto-red-cab { display: flex; align-items: center; gap: 12px; }
+.texto-red-cab .linea-info strong { font-size: 15px; }
+.texto-ia {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--texto-2);
+  background: var(--carbon-2);
+  border-radius: 12px;
+  padding: 12px;
+}
+.total-vistas { font-size: 34px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.tipo-contenido { color: var(--neon); }
+.pill-listo { color: var(--texto-2); background: var(--carbon-2); }

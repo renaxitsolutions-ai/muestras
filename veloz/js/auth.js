@@ -100,6 +100,7 @@ function eliminarCuenta() {
   guardar('usuarios', leerUsuarios().filter(u => u.id !== actual.id));
   guardar('publicaciones', leer('publicaciones', []).filter(deOtro));
   guardar('busquedas', leer('busquedas', []).filter(deOtro));
+  guardar('contenidos', leer('contenidos', []).filter(deOtro));
   guardar('alertas', leer('alertas', []).filter(deOtro));
   guardar('ajustes_' + actual.id, null);
   cerrarSesion();

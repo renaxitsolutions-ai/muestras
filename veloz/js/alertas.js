@@ -12,7 +12,8 @@ const TIPOS_ALERTA = {
   interes: 'Nuevos interesados',
   busqueda: 'Coincidencias de búsquedas guardadas',
   precio: 'Cambios de precio',
-  venta: 'Retiro por venta'
+  venta: 'Retiro por venta',
+  contenido: 'Contenido publicado y metas de vistas'
 };
 
 // Alertas creadas desde el último repaso (app.js las muestra)
@@ -25,7 +26,11 @@ function ajustesPorDefecto() {
 }
 
 function leerAjustes(usuarioId) {
-  return leer('ajustes_' + usuarioId, null) || ajustesPorDefecto();
+  const base = ajustesPorDefecto();
+  const guardados = leer('ajustes_' + usuarioId, null);
+  if (!guardados) return base;
+  // Los tipos nuevos (por ejemplo «contenido») vienen activados
+  return { ...base, ...guardados, tipos: { ...base.tipos, ...guardados.tipos } };
 }
 
 function guardarAjustes(usuarioId, ajustes) {
