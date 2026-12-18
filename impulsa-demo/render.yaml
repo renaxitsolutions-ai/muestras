@@ -1,0 +1,26 @@
+# Blueprint de la demo para Impulsa tu Liderazgo RD.
+# Conecta el servicio web a la base PostgreSQL gratis ya existente (nexussxsistems-db).
+databases:
+  - name: nexussxsistems-db
+    plan: free
+    region: oregon
+    databaseName: nexussxsistems_db_c75j
+    user: nexussxsistems_db_c75j_user
+    postgresMajorVersion: "16"
+services:
+  - type: web
+    name: impulsa-demo
+    runtime: node
+    plan: free
+    region: oregon
+    rootDir: impulsa-demo
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /salud
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: nexussxsistems-db
+          property: connectionString
+      - key: TEAM_CODE
+        sync: false

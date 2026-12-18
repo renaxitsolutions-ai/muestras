@@ -1,0 +1,154 @@
+// Demo para Impulsa tu Liderazgo RD · TheRojas AI Agency
+// Servidor sin frameworks: sirve la página y una API JSON.
+// Guarda en PostgreSQL si existe DATABASE_URL; si no, en memoria (se pierde al reiniciar).
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+const PORT = process.env.PORT || 3000;
+const TEAM_CODE = process.env.TEAM_CODE || '';
+const KINDS = ['apps', 'st', 'letters', 'contacts', 'tasks'];
+const PAGE = fs.readFileSync(path.join(__dirname, 'public', 'index.html'));
+
+/* ---------- almacenamiento ---------- */
+let store;
+async function makeStore() {
+  if (process.env.DATABASE_URL) {
+    const { Pool } = require('pg');
+    const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: process.env.DATABASE_URL.includes('render.com') ? { rejectUnauthorized: false } : false });
+    await pool.query('CREATE TABLE IF NOT EXISTS itl_items (kind text NOT NULL, id text NOT NULL, data jsonb NOT NULL, updated timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (kind, id))');
+    return {
+      mode: 'postgres',
+      async list(kind) { const r = await pool.query('SELECT data FROM itl_items WHERE kind=$1 ORDER BY updated DESC', [kind]); return r.rows.map(x => x.data); },
+      async get(kind, id) { const r = await pool.query('SELECT data FROM itl_items WHERE kind=$1 AND id=$2', [kind, id]); return r.rows[0]?.data || null; },
+      async put(kind, obj) { await pool.query('INSERT INTO itl_items(kind,id,data,updated) VALUES($1,$2,$3,now()) ON CONFLICT (kind,id) DO UPDATE SET data=EXCLUDED.data, updated=now()', [kind, obj.id, obj]); },
+      async count() { const r = await pool.query('SELECT count(*)::int AS n FROM itl_items'); return r.rows[0].n; }
+    };
+  }
+  const m = new Map();
+  const k = kind => { if (!m.has(kind)) m.set(kind, new Map()); return m.get(kind); };
+  return {
+    mode: 'memoria',
+    async list(kind) { return [...k(kind).values()].reverse(); },
+    async get(kind, id) { return k(kind).get(id) || null; },
+    async put(kind, obj) { k(kind).delete(obj.id); k(kind).set(obj.id, obj); },
+    async count() { let n = 0; for (const v of m.values()) n += v.size; return n; }
+  };
+}
+
+/* ---------- datos de ejemplo ---------- */
+const uid = () => crypto.randomBytes(5).toString('hex');
+const iso = d => { const x = new Date(d.getTime() - 4 * 3600e3); return x.toISOString().slice(0, 10); }; // hora de RD
+const ago = n => iso(new Date(Date.now() - n * 864e5));
+const ahead = n => iso(new Date(Date.now() + n * 864e5));
+const COHORTE = 'Cohorte 2026';
+const CURSOS = ['Liderazgo personal', 'Comunicación efectiva', 'Trabajo en equipo', 'Proyecto comunitario'];
+const first = n => n.split(' ')[0];
+const MSG = {
+  recibida: a => `Hola ${first(a.nombre)}, recibimos tu postulación al diplomado. Te avisaremos cuando la empecemos a revisar.`,
+  revision: a => `Hola ${first(a.nombre)}, tu postulación ya está en revisión. Si falta algún documento te escribimos.`,
+  admitida: a => `¡Felicidades, ${first(a.nombre)}! Fuiste admitido(a) al diplomado. Ya te matriculamos en la plataforma de clases y te llegará tu usuario.`,
+  noadmitida: a => `Hola ${first(a.nombre)}, gracias por postularte. En esta cohorte no pudimos darte un cupo. Te avisaremos cuando abra la próxima.`
+};
+
+async function seed() {
+  const apps = [
+    ['Ana Lucía Peña', 'Santo Domingo Este', 'Estudiante universitaria', 'Quiero aprender a liderar el grupo de jóvenes de mi comunidad.', 'revision', 3],
+    ['José Ramón Féliz', 'La Vega', 'Emprendedor', 'Tengo un pequeño negocio y quiero aprender a guiar a mi equipo.', 'revision', 4],
+    ['Mariela Santos', 'Distrito Nacional', 'Voluntaria', 'Llevo dos años de voluntaria y quiero asumir más responsabilidad.', 'admitida', 9],
+    ['Kelvin Ureña', 'Puerto Plata', 'Estudiante de bachillerato', 'Me gustaría representar a mi liceo.', 'noadmitida', 10]
+  ];
+  let i = 0;
+  for (const [nombre, provincia, ocupacion, motivo, estado, d] of apps) {
+    const a = { id: uid(), token: uid(), ejemplo: true, nombre, correo: first(nombre).toLowerCase() + '@ejemplo.com', tel: '809-555-01' + (10 + i++), provincia, ocupacion, motivo, docs: ['carta_de_motivacion.pdf'], estado, fecha: ago(d), visto: true, log: [{ f: ago(d), tx: MSG.recibida({ nombre }) }] };
+    a.log.push({ f: ago(d - 1), tx: MSG.revision(a) });
+    if (estado === 'admitida' || estado === 'noadmitida') a.log.push({ f: ago(d - 3), tx: MSG[estado](a) });
+    await store.put('apps', a);
+  }
+  const st = [
+    ['Mariela Santos', [92, 88, 95, 90], 96, 'Alta'], ['Luis Alberto Castillo', [85, 80, 78, 88], 91, 'Media'], ['Rosa Elena Jiménez', [97, 95, 98, 94], 100, 'Alta'],
+    ['Pedro Antonio Reyes', [70, 74, 68, 72], 78, 'Baja'], ['Carolina Mejía', [88, 91, 86, 93], 94, 'Alta'], ['Jonathan Paulino', [79, 83, 81, 0], 85, 'Media'],
+    ['Wanda Polanco', [90, 87, 92, 89], 97, 'Alta'], ['Rafael Encarnación', [65, 72, 70, 0], 72, 'Baja']
+  ].map(([nombre, n, asistencia, participacion]) => ({ id: uid(), ejemplo: true, nombre, cohorte: COHORTE, notas: CURSOS.map((curso, i) => ({ curso, nota: n[i] || null })), asistencia, participacion, sync: ago(0) }));
+  for (const s of st) await store.put('st', s);
+  await store.put('letters', { id: uid(), sid: st[2].id, ejemplo: true, pidio: 'Rosa Elena Jiménez (para una beca universitaria)', firmo: 'Directora de la fundación (ejemplo)', fecha: ago(12), estado: 'entregada', entrega: ago(10), texto: '' });
+  const contacts = [
+    ['Banco Ejemplo, área de responsabilidad social', 'Donante', 'Aporta becas para 5 estudiantes por cohorte'],
+    ['Fundación Amiga del Cibao', 'Aliado', 'Comparte espacio para talleres en Santiago'],
+    ['Ing. Manuel Cruz', 'Donante', 'Donación individual anual'],
+    ['Colegio Nuevo Horizonte', 'Aliado', 'Refiere estudiantes de 4to de bachillerato'],
+    ['Laura Vásquez', 'Voluntario', 'Facilitadora del curso de comunicación'],
+    ['Andrés Núñez', 'Voluntario', 'Apoyo en logística de eventos'],
+    ['Empresa Tecnológica Ejemplo', 'Donante', 'Interesada en patrocinar el proyecto comunitario']
+  ].map(([nombre, tipo, nota], i) => ({ id: uid(), ejemplo: true, nombre, tipo, nota, hist: [{ f: ago(20 - i * 2), tx: i % 2 ? 'Reunión de seguimiento' : 'Llamada de presentación' }] }));
+  for (const c of contacts) await store.put('contacts', c);
+  const tasks = [[0, 'Enviar informe de becas del trimestre', ahead(2)], [2, 'Llamar para agradecer la donación', ago(1)], [6, 'Enviar presentación del proyecto comunitario', ahead(5)], [4, 'Confirmar fecha del próximo taller', ahead(1)], [1, 'Coordinar visita a Santiago', ahead(10)]];
+  for (const [ci, tx, vence] of tasks) await store.put('tasks', { id: uid(), ejemplo: true, cid: contacts[ci].id, tx, vence, done: false });
+}
+
+/* ---------- utilidades HTTP ---------- */
+const send = (res, code, obj) => { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(obj)); };
+const body = req => new Promise((ok, bad) => { let b = ''; req.on('data', c => { b += c; if (b.length > 100e3) { bad(new Error('grande')); req.destroy(); } }); req.on('end', () => { try { ok(b ? JSON.parse(b) : {}); } catch (e) { bad(e); } }); });
+const isTeam = req => TEAM_CODE && crypto.timingSafeEqual(crypto.createHash('sha256').update(String(req.headers['x-team'] || '')).digest(), crypto.createHash('sha256').update(TEAM_CODE).digest());
+const clip = (v, n) => String(v ?? '').trim().slice(0, n);
+const hits = new Map(); // límite sencillo de envíos por IP
+const limited = req => { const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress).split(',')[0]; const now = Date.now(); const h = (hits.get(ip) || []).filter(t => now - t < 3600e3); h.push(now); hits.set(ip, h); return h.length > 30; };
+const publicApp = a => ({ id: a.id, nombre: a.nombre, estado: a.estado, fecha: a.fecha, log: a.log });
+
+async function handle(req, res) {
+  const url = new URL(req.url, 'http://x');
+  const p = url.pathname;
+  if (req.method === 'GET' && (p === '/' || p === '/index.html')) { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' }); return res.end(PAGE); }
+  if (p === '/salud') return send(res, 200, { ok: true, guardado: store.mode });
+
+  // ----- público: postulantes -----
+  if (req.method === 'POST' && p === '/api/public/apply') {
+    if (limited(req)) return send(res, 429, { error: 'Demasiados envíos seguidos. Intenta en un rato.' });
+    const b = await body(req);
+    const a = { id: uid(), token: crypto.randomBytes(12).toString('hex'), nombre: clip(b.nombre, 80), correo: clip(b.correo, 100), tel: clip(b.tel, 30), provincia: clip(b.provincia, 40), ocupacion: clip(b.ocupacion, 80), motivo: clip(b.motivo, 1200), docs: (Array.isArray(b.docs) ? b.docs : []).slice(0, 5).map(d => clip(d, 80)), estado: 'recibida', fecha: iso(new Date()), creado: new Date().toISOString(), visto: false, log: [] };
+    if (!a.nombre || !a.correo || !a.tel || !a.ocupacion || !a.motivo) return send(res, 400, { error: 'Faltan datos.' });
+    a.log.push({ f: a.fecha, tx: MSG.recibida(a) });
+    await store.put('apps', a);
+    return send(res, 200, { id: a.id, token: a.token });
+  }
+  if (p === '/api/public/me' || p === '/api/public/letter') {
+    const b = req.method === 'POST' ? await body(req) : Object.fromEntries(url.searchParams);
+    const a = await store.get('apps', clip(b.id, 40));
+    if (!a || !b.token || a.token !== b.token) return send(res, 404, { error: 'No encontramos esa postulación.' });
+    const st = (await store.list('st')).find(s => s.appId === a.id) || null;
+    if (p === '/api/public/letter' && req.method === 'POST') {
+      if (!st) return send(res, 400, { error: 'Solo los estudiantes admitidos pueden pedir cartas.' });
+      if (limited(req)) return send(res, 429, { error: 'Demasiados envíos seguidos.' });
+      await store.put('letters', { id: uid(), sid: st.id, pidio: `${st.nombre} (para ${clip(b.para, 40) || 'otro motivo'})`, firmo: '', fecha: iso(new Date()), estado: 'borrador', entrega: '', texto: '', nueva: true });
+    }
+    const letters = st ? (await store.list('letters')).filter(l => l.sid === st.id).map(l => ({ id: l.id, fecha: l.fecha, estado: l.estado })) : [];
+    return send(res, 200, { app: publicApp(a), st: st && { cohorte: st.cohorte, notas: st.notas, asistencia: st.asistencia, participacion: st.participacion }, letters });
+  }
+
+  // ----- equipo -----
+  if (p.startsWith('/api/team')) {
+    if (!isTeam(req)) return send(res, 401, { error: 'Código incorrecto.' });
+    if (req.method === 'GET' && p === '/api/team/state') {
+      const out = { guardado: store.mode, ahora: new Date().toISOString() };
+      for (const k of KINDS) out[k] = await store.list(k);
+      out.apps = out.apps.map(({ token, ...a }) => a);
+      return send(res, 200, out);
+    }
+    const m = p.match(/^\/api\/team\/(apps|st|letters|contacts|tasks)$/);
+    if (req.method === 'PUT' && m) {
+      const o = await body(req);
+      if (!o || typeof o.id !== 'string' || o.id.length > 40) return send(res, 400, { error: 'Dato inválido.' });
+      if (m[1] === 'apps') { const old = await store.get('apps', o.id); if (old) o.token = old.token; }
+      await store.put(m[1], o);
+      return send(res, 200, { ok: true });
+    }
+  }
+  send(res, 404, { error: 'No existe.' });
+}
+
+(async () => {
+  store = await makeStore();
+  if (await store.count() === 0) await seed();
+  http.createServer((req, res) => handle(req, res).catch(e => { console.error(e); send(res, 500, { error: 'Error del servidor.' }); })).listen(PORT, () => console.log(`Demo lista en el puerto ${PORT} (guardado: ${store.mode})`));
+})();
