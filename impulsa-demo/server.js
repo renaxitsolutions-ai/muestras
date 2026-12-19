@@ -5,10 +5,12 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const QR = require('qrcode');
 
 const PORT = process.env.PORT || 3000;
 const TEAM_CODE = process.env.TEAM_CODE || '';
-const KINDS = ['apps', 'st', 'letters', 'contacts', 'tasks'];
+const KINDS = ['apps', 'st', 'letters', 'contacts', 'tasks', 'config'];
+const DEFAULT_DOCS = ['Carta de motivación', 'Certificado de estudios'];
 const PAGE = fs.readFileSync(path.join(__dirname, 'public', 'index.html'));
 
 /* ---------- almacenamiento ---------- */
@@ -46,6 +48,8 @@ const COHORTE = 'Cohorte 2026';
 const CURSOS = ['Liderazgo personal', 'Comunicación efectiva', 'Trabajo en equipo', 'Proyecto comunitario'];
 const first = n => n.split(' ')[0];
 const MSG = {
+  faltan: (a, f) => `Hola ${first(a.nombre)}, para completar tu postulación nos falta: ${f.join(', ')}. Puedes subirlo desde «Mi solicitud».`,
+  docsOk: a => `Gracias, ${first(a.nombre)}. Recibimos tus documentos; tu postulación ya está completa.`,
   recibida: a => `Hola ${first(a.nombre)}, recibimos tu postulación al diplomado. Te avisaremos cuando la empecemos a revisar.`,
   revision: a => `Hola ${first(a.nombre)}, tu postulación ya está en revisión. Si falta algún documento te escribimos.`,
   admitida: a => `¡Felicidades, ${first(a.nombre)}! Fuiste admitido(a) al diplomado. Ya te matriculamos en la plataforma de clases y te llegará tu usuario.`,
@@ -53,6 +57,7 @@ const MSG = {
 };
 
 async function seed() {
+  await store.put('config', { id: 'docs', ejemplo: true, docs: DEFAULT_DOCS });
   const apps = [
     ['Ana Lucía Peña', 'Santo Domingo Este', 'Estudiante universitaria', 'Quiero aprender a liderar el grupo de jóvenes de mi comunidad.', 'revision', 3],
     ['José Ramón Féliz', 'La Vega', 'Emprendedor', 'Tengo un pequeño negocio y quiero aprender a guiar a mi equipo.', 'revision', 4],
@@ -61,7 +66,9 @@ async function seed() {
   ];
   let i = 0;
   for (const [nombre, provincia, ocupacion, motivo, estado, d] of apps) {
-    const a = { id: uid(), token: uid(), ejemplo: true, nombre, correo: first(nombre).toLowerCase() + '@ejemplo.com', tel: '809-555-01' + (10 + i++), provincia, ocupacion, motivo, docs: ['carta_de_motivacion.pdf'], estado, fecha: ago(d), visto: true, log: [{ f: ago(d), tx: MSG.recibida({ nombre }) }] };
+    const inc = nombre === 'José Ramón Féliz';
+    const a = { id: uid(), token: uid(), ejemplo: true, nombre, correo: first(nombre).toLowerCase() + '@ejemplo.com', tel: '809-555-01' + (10 + i++), provincia, ocupacion, motivo, docs: inc ? { 'Carta de motivación': 'carta.pdf' } : { 'Carta de motivación': 'carta.pdf', 'Certificado de estudios': 'certificado.pdf' }, faltan: inc ? ['Certificado de estudios'] : [], estado, fecha: ago(d), visto: true, log: [{ f: ago(d), tx: MSG.recibida({ nombre }) }] };
+    if (inc) a.log.push({ f: ago(d), tx: MSG.faltan(a, a.faltan) });
     a.log.push({ f: ago(d - 1), tx: MSG.revision(a) });
     if (estado === 'admitida' || estado === 'noadmitida') a.log.push({ f: ago(d - 3), tx: MSG[estado](a) });
     await store.put('apps', a);
@@ -87,6 +94,9 @@ async function seed() {
   for (const [ci, tx, vence] of tasks) await store.put('tasks', { id: uid(), ejemplo: true, cid: contacts[ci].id, tx, vence, done: false });
 }
 
+async function reqDocs() { const c = await store.get('config', 'docs'); return (c && Array.isArray(c.docs) ? c.docs : DEFAULT_DOCS).slice(0, 8); }
+function cleanDocs(raw) { const o = {}; if (raw && typeof raw === 'object' && !Array.isArray(raw)) for (const [k, v] of Object.entries(raw).slice(0, 10)) { const kk = clip(k, 60), vv = clip(v, 80); if (kk && vv) o[kk] = vv; } else if (Array.isArray(raw)) raw.slice(0, 5).forEach((v, i) => { const vv = clip(v, 80); if (vv) o['Documento ' + (i + 1)] = vv; }); return o; }
+
 /* ---------- utilidades HTTP ---------- */
 const send = (res, code, obj) => { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(obj)); };
 const body = req => new Promise((ok, bad) => { let b = ''; req.on('data', c => { b += c; if (b.length > 100e3) { bad(new Error('grande')); req.destroy(); } }); req.on('end', () => { try { ok(b ? JSON.parse(b) : {}); } catch (e) { bad(e); } }); });
@@ -94,28 +104,51 @@ const isTeam = req => TEAM_CODE && crypto.timingSafeEqual(crypto.createHash('sha
 const clip = (v, n) => String(v ?? '').trim().slice(0, n);
 const hits = new Map(); // límite sencillo de envíos por IP
 const limited = req => { const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress).split(',')[0]; const now = Date.now(); const h = (hits.get(ip) || []).filter(t => now - t < 3600e3); h.push(now); hits.set(ip, h); return h.length > 30; };
-const publicApp = a => ({ id: a.id, nombre: a.nombre, estado: a.estado, fecha: a.fecha, log: a.log });
+const publicApp = a => ({ id: a.id, nombre: a.nombre, estado: a.estado, fecha: a.fecha, log: a.log, faltan: a.faltan || [] });
 
 async function handle(req, res) {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
   if (req.method === 'GET' && (p === '/' || p === '/index.html')) { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' }); return res.end(PAGE); }
   if (p === '/salud') return send(res, 200, { ok: true, guardado: store.mode });
+  if (req.method === 'GET' && p === '/qr.svg') {
+    const proto = String(req.headers['x-forwarded-proto'] || 'http').split(',')[0];
+    const link = `${proto}://${req.headers.host}/#postular`;
+    const svg = await QR.toString(link, { type: 'svg', margin: 2, width: 512, color: { dark: '#161b33', light: '#ffffff' } });
+    const h = { 'content-type': 'image/svg+xml', 'cache-control': 'public, max-age=3600' };
+    if (url.searchParams.has('descargar')) h['content-disposition'] = 'attachment; filename="qr-postulacion-impulsa.svg"';
+    res.writeHead(200, h); return res.end(svg);
+  }
+  if (req.method === 'GET' && p === '/api/public/config') return send(res, 200, { docs: await reqDocs() });
 
   // ----- público: postulantes -----
   if (req.method === 'POST' && p === '/api/public/apply') {
     if (limited(req)) return send(res, 429, { error: 'Demasiados envíos seguidos. Intenta en un rato.' });
     const b = await body(req);
-    const a = { id: uid(), token: crypto.randomBytes(12).toString('hex'), nombre: clip(b.nombre, 80), correo: clip(b.correo, 100), tel: clip(b.tel, 30), provincia: clip(b.provincia, 40), ocupacion: clip(b.ocupacion, 80), motivo: clip(b.motivo, 1200), docs: (Array.isArray(b.docs) ? b.docs : []).slice(0, 5).map(d => clip(d, 80)), estado: 'recibida', fecha: iso(new Date()), creado: new Date().toISOString(), visto: false, log: [] };
+    const a = { id: uid(), token: crypto.randomBytes(12).toString('hex'), nombre: clip(b.nombre, 80), correo: clip(b.correo, 100), tel: clip(b.tel, 30), provincia: clip(b.provincia, 40), ocupacion: clip(b.ocupacion, 80), motivo: clip(b.motivo, 1200), docs: cleanDocs(b.docs), estado: 'recibida', fecha: iso(new Date()), creado: new Date().toISOString(), visto: false, log: [] };
     if (!a.nombre || !a.correo || !a.tel || !a.ocupacion || !a.motivo) return send(res, 400, { error: 'Faltan datos.' });
     a.log.push({ f: a.fecha, tx: MSG.recibida(a) });
+    a.faltan = (await reqDocs()).filter(d => !a.docs[d]);
+    if (a.faltan.length) a.log.push({ f: a.fecha, tx: MSG.faltan(a, a.faltan) });
     await store.put('apps', a);
     return send(res, 200, { id: a.id, token: a.token });
   }
-  if (p === '/api/public/me' || p === '/api/public/letter') {
+  if (p === '/api/public/me' || p === '/api/public/letter' || p === '/api/public/docs') {
     const b = req.method === 'POST' ? await body(req) : Object.fromEntries(url.searchParams);
     const a = await store.get('apps', clip(b.id, 40));
     if (!a || !b.token || a.token !== b.token) return send(res, 404, { error: 'No encontramos esa postulación.' });
+    if (p === '/api/public/docs' && req.method === 'POST') {
+      if (limited(req)) return send(res, 429, { error: 'Demasiados envíos seguidos.' });
+      const nuevos = cleanDocs(b.docs);
+      if (!Object.keys(nuevos).length) return send(res, 400, { error: 'Elige al menos un archivo.' });
+      a.docs = Object.assign(a.docs && !Array.isArray(a.docs) ? a.docs : {}, nuevos);
+      const antes = (a.faltan || []).length;
+      a.faltan = (await reqDocs()).filter(d => !a.docs[d]);
+      a.docsNuevos = true; a.visto = false;
+      if (antes && !a.faltan.length) a.log.push({ f: iso(new Date()), tx: MSG.docsOk(a) });
+      else if (a.faltan.length) a.log.push({ f: iso(new Date()), tx: MSG.faltan(a, a.faltan) });
+      await store.put('apps', a);
+    }
     const st = (await store.list('st')).find(s => s.appId === a.id) || null;
     if (p === '/api/public/letter' && req.method === 'POST') {
       if (!st) return send(res, 400, { error: 'Solo los estudiantes admitidos pueden pedir cartas.' });
@@ -135,7 +168,7 @@ async function handle(req, res) {
       out.apps = out.apps.map(({ token, ...a }) => a);
       return send(res, 200, out);
     }
-    const m = p.match(/^\/api\/team\/(apps|st|letters|contacts|tasks)$/);
+    const m = p.match(/^\/api\/team\/(apps|st|letters|contacts|tasks|config)$/);
     if (req.method === 'PUT' && m) {
       const o = await body(req);
       if (!o || typeof o.id !== 'string' || o.id.length > 40) return send(res, 400, { error: 'Dato inválido.' });
@@ -150,5 +183,6 @@ async function handle(req, res) {
 (async () => {
   store = await makeStore();
   if (await store.count() === 0) await seed();
+  if (!(await store.get('config', 'docs'))) await store.put('config', { id: 'docs', ejemplo: true, docs: DEFAULT_DOCS });
   http.createServer((req, res) => handle(req, res).catch(e => { console.error(e); send(res, 500, { error: 'Error del servidor.' }); })).listen(PORT, () => console.log(`Demo lista en el puerto ${PORT} (guardado: ${store.mode})`));
 })();
