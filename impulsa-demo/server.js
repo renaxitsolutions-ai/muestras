@@ -25,7 +25,9 @@ async function makeStore() {
       async list(kind) { const r = await pool.query('SELECT data FROM itl_items WHERE kind=$1 ORDER BY updated DESC', [kind]); return r.rows.map(x => x.data); },
       async get(kind, id) { const r = await pool.query('SELECT data FROM itl_items WHERE kind=$1 AND id=$2', [kind, id]); return r.rows[0]?.data || null; },
       async put(kind, obj) { await pool.query('INSERT INTO itl_items(kind,id,data,updated) VALUES($1,$2,$3,now()) ON CONFLICT (kind,id) DO UPDATE SET data=EXCLUDED.data, updated=now()', [kind, obj.id, obj]); },
-      async count() { const r = await pool.query('SELECT count(*)::int AS n FROM itl_items'); return r.rows[0].n; }
+      async count() { const r = await pool.query('SELECT count(*)::int AS n FROM itl_items'); return r.rows[0].n; },
+      async clear() { await pool.query('DELETE FROM itl_items'); },
+      async cleanup() { await pool.query("DELETE FROM itl_items WHERE (data->>'ejemplo')='true' OR (data->>'nombre') LIKE 'Prueba Interna%'"); }
     };
   }
   const m = new Map();
@@ -35,7 +37,9 @@ async function makeStore() {
     async list(kind) { return [...k(kind).values()].reverse(); },
     async get(kind, id) { return k(kind).get(id) || null; },
     async put(kind, obj) { k(kind).delete(obj.id); k(kind).set(obj.id, obj); },
-    async count() { let n = 0; for (const v of m.values()) n += v.size; return n; }
+    async count() { let n = 0; for (const v of m.values()) n += v.size; return n; },
+    async clear() { m.clear(); },
+    async cleanup() { for (const v of m.values()) for (const [id, o] of [...v]) if (o.ejemplo === true || String(o.nombre || '').startsWith('Prueba Interna')) v.delete(id); }
   };
 }
 
@@ -44,53 +48,62 @@ const uid = () => crypto.randomBytes(5).toString('hex');
 const iso = d => { const x = new Date(d.getTime() - 4 * 3600e3); return x.toISOString().slice(0, 10); }; // hora de RD
 const ago = n => iso(new Date(Date.now() - n * 864e5));
 const ahead = n => iso(new Date(Date.now() + n * 864e5));
-const COHORTE = 'Cohorte 2026';
-const CURSOS = ['Liderazgo personal', 'Comunicación efectiva', 'Trabajo en equipo', 'Proyecto comunitario'];
+const COHORTE = 'Yo Emprendedor 2027';
+const COHORTE_ACTUAL = 'Yo Emprendedor 2026';
+const CURSOS = ['Liderazgo', 'Oratoria', 'Emprendimiento', 'Inteligencia emocional'];
 const first = n => n.split(' ')[0];
 const MSG = {
   faltan: (a, f) => `Hola ${first(a.nombre)}, para completar tu postulación nos falta: ${f.join(', ')}. Puedes subirlo desde «Mi solicitud».`,
   docsOk: a => `Gracias, ${first(a.nombre)}. Recibimos tus documentos; tu postulación ya está completa.`,
-  recibida: a => `Hola ${first(a.nombre)}, recibimos tu postulación al diplomado. Te avisaremos cuando la empecemos a revisar.`,
+  recibida: a => `Hola ${first(a.nombre)}, recibimos tu postulación al diplomado «Yo Emprendedor». Te avisaremos cuando la empecemos a revisar.`,
   revision: a => `Hola ${first(a.nombre)}, tu postulación ya está en revisión. Si falta algún documento te escribimos.`,
-  admitida: a => `¡Felicidades, ${first(a.nombre)}! Fuiste admitido(a) al diplomado. Ya te matriculamos en la plataforma de clases y te llegará tu usuario.`,
+  admitida: a => `¡Felicidades, ${first(a.nombre)}! Fuiste admitido(a) al diplomado «Yo Emprendedor». Ya te matriculamos en la plataforma de clases y te llegará tu usuario.`,
   noadmitida: a => `Hola ${first(a.nombre)}, gracias por postularte. En esta cohorte no pudimos darte un cupo. Te avisaremos cuando abra la próxima.`
 };
 
+const SEED_VERSION = 3;
 async function seed() {
-  await store.put('config', { id: 'docs', ejemplo: true, docs: DEFAULT_DOCS });
+  if (!(await store.get('config', 'docs'))) await store.put('config', { id: 'docs', ejemplo: true, docs: DEFAULT_DOCS });
+  await store.put('config', { id: 'seed', version: SEED_VERSION });
+  // Postulaciones de ejemplo para la cohorte que viene (2027). Nombres inventados.
   const apps = [
-    ['Ana Lucía Peña', 'Santo Domingo Este', 'Estudiante universitaria', 'Quiero aprender a liderar el grupo de jóvenes de mi comunidad.', 'revision', 3],
-    ['José Ramón Féliz', 'La Vega', 'Emprendedor', 'Tengo un pequeño negocio y quiero aprender a guiar a mi equipo.', 'revision', 4],
-    ['Mariela Santos', 'Distrito Nacional', 'Voluntaria', 'Llevo dos años de voluntaria y quiero asumir más responsabilidad.', 'admitida', 9],
-    ['Kelvin Ureña', 'Puerto Plata', 'Estudiante de bachillerato', 'Me gustaría representar a mi liceo.', 'noadmitida', 10]
+    ['Ana Lucía Peña Rosario', 'Santo Domingo Este', 'Politécnico de ejemplo, Santo Domingo Este', 'Técnico-Profesional', 'Coordino el grupo de jóvenes de mi parroquia y quiero aprender oratoria y a liderar un proyecto para el barrio.', 'revision', 2, false],
+    ['José Ramón Féliz Medina', 'La Vega', 'Liceo de ejemplo, La Vega', 'PREPARA', 'Trabajo en el colmado de mi familia y quiero aprender a emprender mi propio negocio.', 'revision', 3, true],
+    ['Yokasta Mejía Báez', 'San Cristóbal', 'Politécnico de ejemplo, San Cristóbal', 'Técnico-Profesional', 'Quiero perder el miedo a hablar en público y armar un proyecto de medioambiente con mis compañeros.', 'recibida', 1, false],
+    ['Mariela Santos Guzmán', 'Distrito Nacional', 'Liceo de Artes de ejemplo, Distrito Nacional', 'Artes', 'Soy voluntaria en mi junta de vecinos y quiero liderar un proyecto de bienestar social.', 'admitida', 8, false],
+    ['Kelvin Ureña Almonte', 'Puerto Plata', 'Liceo de ejemplo, Puerto Plata', 'Técnico-Profesional', 'Me gustaría representar a mi liceo y aprender a manejar mis emociones bajo presión.', 'noadmitida', 9, false]
   ];
   let i = 0;
-  for (const [nombre, provincia, ocupacion, motivo, estado, d] of apps) {
-    const inc = nombre === 'José Ramón Féliz';
-    const a = { id: uid(), token: uid(), ejemplo: true, nombre, correo: first(nombre).toLowerCase() + '@ejemplo.com', tel: '809-555-01' + (10 + i++), provincia, ocupacion, motivo, docs: inc ? { 'Carta de motivación': 'carta.pdf' } : { 'Carta de motivación': 'carta.pdf', 'Certificado de estudios': 'certificado.pdf' }, faltan: inc ? ['Certificado de estudios'] : [], estado, fecha: ago(d), visto: true, log: [{ f: ago(d), tx: MSG.recibida({ nombre }) }] };
+  for (const [nombre, provincia, ocupacion, modalidad, motivo, estado, d, inc] of apps) {
+    const a = { id: uid(), token: uid(), ejemplo: true, nombre, correo: first(nombre).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') + '@ejemplo.com', tel: '809-555-01' + (10 + i++), provincia, ocupacion, modalidad, motivo, docs: inc ? { 'Carta de motivación': 'carta_motivacion.pdf' } : { 'Carta de motivación': 'carta_motivacion.pdf', 'Certificado de estudios': 'certificado_estudios.pdf' }, faltan: inc ? ['Certificado de estudios'] : [], estado, fecha: ago(d), visto: true, log: [{ f: ago(d), tx: MSG.recibida({ nombre }) }] };
     if (inc) a.log.push({ f: ago(d), tx: MSG.faltan(a, a.faltan) });
-    a.log.push({ f: ago(d - 1), tx: MSG.revision(a) });
-    if (estado === 'admitida' || estado === 'noadmitida') a.log.push({ f: ago(d - 3), tx: MSG[estado](a) });
+    if (estado !== 'recibida') a.log.push({ f: ago(Math.max(d - 1, 0)), tx: MSG.revision(a) });
+    if (estado === 'admitida' || estado === 'noadmitida') a.log.push({ f: ago(Math.max(d - 3, 0)), tx: MSG[estado](a) });
     await store.put('apps', a);
   }
+  // Estudiantes de la cohorte en curso (2026), con notas y asistencia de ejemplo.
   const st = [
-    ['Mariela Santos', [92, 88, 95, 90], 96, 'Alta'], ['Luis Alberto Castillo', [85, 80, 78, 88], 91, 'Media'], ['Rosa Elena Jiménez', [97, 95, 98, 94], 100, 'Alta'],
-    ['Pedro Antonio Reyes', [70, 74, 68, 72], 78, 'Baja'], ['Carolina Mejía', [88, 91, 86, 93], 94, 'Alta'], ['Jonathan Paulino', [79, 83, 81, 0], 85, 'Media'],
-    ['Wanda Polanco', [90, 87, 92, 89], 97, 'Alta'], ['Rafael Encarnación', [65, 72, 70, 0], 72, 'Baja']
-  ].map(([nombre, n, asistencia, participacion]) => ({ id: uid(), ejemplo: true, nombre, cohorte: COHORTE, notas: CURSOS.map((curso, i) => ({ curso, nota: n[i] || null })), asistencia, participacion, sync: ago(0) }));
+    ['Luis Alberto Castillo Peña', [85, 80, 78, 88], 91, 'Media'], ['Rosa Elena Jiménez Ureña', [97, 95, 98, 94], 100, 'Alta'],
+    ['Pedro Antonio Reyes Cabrera', [70, 74, 68, 72], 78, 'Baja'], ['Carolina Mejía Santana', [88, 91, 86, 93], 94, 'Alta'],
+    ['Jonathan Paulino De la Cruz', [79, 83, 81, 0], 85, 'Media'], ['Wanda Polanco Herrera', [90, 87, 92, 89], 97, 'Alta'],
+    ['Rafael Encarnación Vólquez', [65, 72, 70, 0], 72, 'Baja'], ['Esmeralda Rosario Tavárez', [92, 88, 95, 90], 96, 'Alta']
+  ].map(([nombre, n, asistencia, participacion], i) => ({ id: uid(), ejemplo: true, proyecto: ['Salud', 'Medioambiente', 'Bienestar social'][i % 3], nombre, cohorte: COHORTE_ACTUAL, notas: CURSOS.map((curso, i) => ({ curso, nota: n[i] || null })), asistencia, participacion, sync: ago(0) }));
   for (const s of st) await store.put('st', s);
-  await store.put('letters', { id: uid(), sid: st[2].id, ejemplo: true, pidio: 'Rosa Elena Jiménez (para una beca universitaria)', firmo: 'Directora de la fundación (ejemplo)', fecha: ago(12), estado: 'entregada', entrega: ago(10), texto: '' });
+  await store.put('letters', { id: uid(), sid: st[1].id, ejemplo: true, pidio: 'Rosa Elena Jiménez Ureña (para una beca universitaria)', firmo: 'Directora de la fundación (ejemplo)', fecha: ago(12), estado: 'entregada', entrega: ago(10), texto: '' });
+  await store.put('letters', { id: uid(), sid: st[3].id, ejemplo: true, pidio: 'Carolina Mejía Santana (para un empleo)', firmo: '', fecha: ago(1), estado: 'borrador', entrega: '', texto: '' });
+  // Contactos de ejemplo: nombres inventados, sin cifras.
   const contacts = [
-    ['Banco Ejemplo, área de responsabilidad social', 'Donante', 'Aporta becas para 5 estudiantes por cohorte'],
-    ['Fundación Amiga del Cibao', 'Aliado', 'Comparte espacio para talleres en Santiago'],
-    ['Ing. Manuel Cruz', 'Donante', 'Donación individual anual'],
-    ['Colegio Nuevo Horizonte', 'Aliado', 'Refiere estudiantes de 4to de bachillerato'],
-    ['Laura Vásquez', 'Voluntario', 'Facilitadora del curso de comunicación'],
-    ['Andrés Núñez', 'Voluntario', 'Apoyo en logística de eventos'],
-    ['Empresa Tecnológica Ejemplo', 'Donante', 'Interesada en patrocinar el proyecto comunitario']
+    ['Cooperativa Unidos por el Futuro (ejemplo)', 'Donante', 'Patrocina becas del diplomado'],
+    ['Ministerio de Educación (MINERD)', 'Aliado', 'Aliado del diplomado «Yo Emprendedor»; el historial es de ejemplo'],
+    ['Ing. Manuel Cruz Taveras', 'Donante', 'Donante individual, aporta cada año'],
+    ['Politécnico de ejemplo, Santo Domingo Este', 'Aliado', 'Centro de la modalidad Técnico-Profesional que refiere estudiantes'],
+    ['Lic. Laura Vásquez Ortiz', 'Voluntario', 'Facilitadora del curso de comunicación'],
+    ['Andrés Núñez Brito', 'Voluntario', 'Apoyo en logística de eventos'],
+    ['Empresa Tecnológica del Caribe (ejemplo)', 'Donante', 'Interesada en patrocinar el proyecto comunitario'],
+    ['Esmeralda Rosario Tavárez', 'Estudiante', COHORTE_ACTUAL]
   ].map(([nombre, tipo, nota], i) => ({ id: uid(), ejemplo: true, nombre, tipo, nota, hist: [{ f: ago(20 - i * 2), tx: i % 2 ? 'Reunión de seguimiento' : 'Llamada de presentación' }] }));
   for (const c of contacts) await store.put('contacts', c);
-  const tasks = [[0, 'Enviar informe de becas del trimestre', ahead(2)], [2, 'Llamar para agradecer la donación', ago(1)], [6, 'Enviar presentación del proyecto comunitario', ahead(5)], [4, 'Confirmar fecha del próximo taller', ahead(1)], [1, 'Coordinar visita a Santiago', ahead(10)]];
+  const tasks = [[0, 'Enviar el informe de becas del trimestre', ahead(2)], [2, 'Llamar para agradecer la donación', ago(1)], [6, 'Enviar la presentación del proyecto comunitario', ahead(5)], [4, 'Confirmar la fecha del próximo taller', ahead(1)], [1, 'Enviar al distrito la lista de inscritos', ahead(10)]];
   for (const [ci, tx, vence] of tasks) await store.put('tasks', { id: uid(), ejemplo: true, cid: contacts[ci].id, tx, vence, done: false });
 }
 
@@ -125,7 +138,7 @@ async function handle(req, res) {
   if (req.method === 'POST' && p === '/api/public/apply') {
     if (limited(req)) return send(res, 429, { error: 'Demasiados envíos seguidos. Intenta en un rato.' });
     const b = await body(req);
-    const a = { id: uid(), token: crypto.randomBytes(12).toString('hex'), nombre: clip(b.nombre, 80), correo: clip(b.correo, 100), tel: clip(b.tel, 30), provincia: clip(b.provincia, 40), ocupacion: clip(b.ocupacion, 80), motivo: clip(b.motivo, 1200), docs: cleanDocs(b.docs), estado: 'recibida', fecha: iso(new Date()), creado: new Date().toISOString(), visto: false, log: [] };
+    const a = { id: uid(), token: crypto.randomBytes(12).toString('hex'), nombre: clip(b.nombre, 80), correo: clip(b.correo, 100), tel: clip(b.tel, 30), provincia: clip(b.provincia, 40), ocupacion: clip(b.ocupacion, 80), modalidad: clip(b.modalidad, 40), motivo: clip(b.motivo, 1200), docs: cleanDocs(b.docs), estado: 'recibida', fecha: iso(new Date()), creado: new Date().toISOString(), visto: false, log: [] };
     if (!a.nombre || !a.correo || !a.tel || !a.ocupacion || !a.motivo) return send(res, 400, { error: 'Faltan datos.' });
     a.log.push({ f: a.fecha, tx: MSG.recibida(a) });
     a.faltan = (await reqDocs()).filter(d => !a.docs[d]);
@@ -168,6 +181,10 @@ async function handle(req, res) {
       out.apps = out.apps.map(({ token, ...a }) => a);
       return send(res, 200, out);
     }
+    if (req.method === 'POST' && p === '/api/team/reset') {
+      await store.clear(); await seed();
+      return send(res, 200, { ok: true });
+    }
     const m = p.match(/^\/api\/team\/(apps|st|letters|contacts|tasks|config)$/);
     if (req.method === 'PUT' && m) {
       const o = await body(req);
@@ -182,7 +199,9 @@ async function handle(req, res) {
 
 (async () => {
   store = await makeStore();
+  const sv = await store.get('config', 'seed');
   if (await store.count() === 0) await seed();
+  else if (!sv || sv.version !== SEED_VERSION) { await store.cleanup(); await seed(); }
   if (!(await store.get('config', 'docs'))) await store.put('config', { id: 'docs', ejemplo: true, docs: DEFAULT_DOCS });
   http.createServer((req, res) => handle(req, res).catch(e => { console.error(e); send(res, 500, { error: 'Error del servidor.' }); })).listen(PORT, () => console.log(`Demo lista en el puerto ${PORT} (guardado: ${store.mode})`));
 })();

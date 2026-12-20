@@ -271,7 +271,7 @@ a.kpi:hover{transform:translateY(-2px);border-color:rgba(143,116,255,.45)}
   <div class="top">
     <a class="logo" href="#inicio" aria-label="Inicio">
       <span class="mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3 6 6 .9-4.5 4.3 1 6.3L12 16.6 6.5 19.5l1-6.3L3 8.9 9 8z"/></svg></span>
-      <span><b>Impulsa tu Liderazgo RD</b><small>Demo · TheRojas AI Agency</small></span>
+      <span><b>Impulsa tu Liderazgo RD</b><small>Diplomado «Yo Emprendedor» · Demo</small></span>
     </a>
     <div class="mode" id="mode" aria-label="Elegir vista">
       <span class="ind"></span>
@@ -299,13 +299,14 @@ const RM=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').ma
 const raf=window.requestAnimationFrame?f=>requestAnimationFrame(f):f=>setTimeout(()=>f(Date.now()),16);
 const now=()=>window.performance?performance.now():Date.now();
 const ESTADOS={recibida:'Recibida',revision:'En revisión',admitida:'Admitida',noadmitida:'No admitida'};
-const COHORTE='Cohorte 2026';
-const CURSOS=['Liderazgo personal','Comunicación efectiva','Trabajo en equipo','Proyecto comunitario'];
+const COHORTE='Yo Emprendedor 2027';
+const COHORTE_ACTUAL='Yo Emprendedor 2026';
+const CURSOS=['Liderazgo','Oratoria','Emprendimiento','Inteligencia emocional'];
 const first=n=>String(n).split(' ')[0];
 const autoMsg=(a,e)=>({
- recibida:`Hola ${first(a.nombre)}, recibimos tu postulación al diplomado. Te avisaremos cuando la empecemos a revisar.`,
+ recibida:`Hola ${first(a.nombre)}, recibimos tu postulación al diplomado «Yo Emprendedor». Te avisaremos cuando la empecemos a revisar.`,
  revision:`Hola ${first(a.nombre)}, tu postulación ya está en revisión. Si falta algún documento te escribimos.`,
- admitida:`¡Felicidades, ${first(a.nombre)}! Fuiste admitido(a) al diplomado. Ya te matriculamos en la plataforma de clases y te llegará tu usuario.`,
+ admitida:`¡Felicidades, ${first(a.nombre)}! Fuiste admitido(a) al diplomado «Yo Emprendedor». Ya te matriculamos en la plataforma de clases y te llegará tu usuario.`,
  noadmitida:`Hola ${first(a.nombre)}, gracias por postularte. En esta cohorte no pudimos darte un cupo. Te avisaremos cuando abra la próxima.`}[e]);
 function letterText(s,pidio,firmo){
  if(!s)return'';
@@ -314,7 +315,7 @@ function letterText(s,pidio,firmo){
 
 A quien pueda interesar:
 
-Por medio de la presente hacemos constar que ${s.nombre} participa en el diplomado de Impulsa tu Liderazgo RD (${s.cohorte}).
+Por medio de la presente hacemos constar que ${s.nombre} participa en el Diplomado de Liderazgo y Emprendimiento «Yo Emprendedor» de la Fundación Impulsa tu Liderazgo RD (${s.cohorte}).
 
 Durante el programa ha completado ${done.length} de ${s.notas.length} cursos${done.length?' ('+done.map(n=>n.curso).join(', ')+')':''}, con un promedio de ${prom} sobre 100 y una asistencia de ${s.asistencia}%. Su participación en clase ha sido ${String(s.participacion).toLowerCase()}.
 
@@ -358,7 +359,7 @@ const av=n=>`<span class="av" style="--h:${hue(n)}" aria-hidden="true">${esc(Str
 const docsOf=a=>Array.isArray(a.docs)?Object.fromEntries(a.docs.map((d,i)=>['Documento '+(i+1),d])):(a.docs||{});
 const faltan=a=>a.faltan||[];
 function waLink(tel,msg){let d=String(tel||'').replace(/\D/g,'');if(d.length===10&&/^(809|829|849)/.test(d))d='1'+d;if(d.length<10)return'';return`https://wa.me/${d}?text=${encodeURIComponent(msg)}`}
-const waMsg=a=>faltan(a).length?`Hola ${first(a.nombre)}, para completar tu postulación al diplomado de Impulsa tu Liderazgo RD nos falta: ${faltan(a).join(', ')}. Puedes subirlo desde «Mi solicitud» en la página de postulación.`:(a.log&&a.log.length?a.log[a.log.length-1].tx:autoMsg(a,a.estado));
+const waMsg=a=>faltan(a).length?`Hola ${first(a.nombre)}, para completar tu postulación al diplomado «Yo Emprendedor» de Impulsa tu Liderazgo RD nos falta: ${faltan(a).join(', ')}. Puedes subirlo desde «Mi solicitud» en la página de postulación.`:(a.log&&a.log.length?a.log[a.log.length-1].tx:autoMsg(a,a.estado));
 let CFG=null;async function cfg(){if(CFG)return CFG;try{CFG=await api('/api/public/config')}catch(e){CFG={docs:[]}}return CFG}
 const TIPO_IC={Donante:'heart',Aliado:'hand',Voluntario:'users',Estudiante:'grad'};
 
@@ -429,9 +430,9 @@ const orbit=()=>`<svg class="orbit" viewBox="0 0 520 450" role="img" aria-label=
 </svg>`;
 function inicio(){
  show(`<section class="hero st">
-  <div style="--i:0"><span class="eyebrow">${ic('spark',14)} Diplomado · ${COHORTE}</span>
-   <h1>Postúlate al diplomado desde tu celular</h1>
-   <p class="lead">Esta es una demo del sistema que TheRojas AI Agency le propone a Impulsa tu Liderazgo RD. Lo que envíes aquí le llega de verdad al panel del equipo de la fundación.</p>
+  <div style="--i:0"><span class="eyebrow">${ic('spark',14)} Diplomado «Yo Emprendedor» · Postulaciones ${COHORTE.slice(-4)}</span>
+   <h1>Postúlate a «Yo Emprendedor» desde tu celular</h1>
+   <p class="lead">El Diplomado de Liderazgo y Emprendimiento de la Fundación Impulsa tu Liderazgo RD, junto al MINERD: liderazgo, oratoria, emprendimiento e inteligencia emocional. Lo que envíes aquí le llega de verdad al equipo de la fundación.</p>
    <div class="row" style="margin-top:18px"><a class="btn" href="#postular">${ic('send')}Postularme ahora</a><a class="btn plain" href="#mi-estado">Ya me postulé</a></div></div>
   <div style="--i:1">${orbit()}</div>
  </section>
@@ -440,13 +441,14 @@ function inicio(){
   <a class="choice cy" href="#mi-estado" style="--i:3"><span class="ico">${ic('track')}</span><span><b>Ya me postulé</b><span class="mut small">Mira cómo va tu solicitud y los mensajes que te llegaron.</span></span><span class="go">${ic('arrow')}</span></a>
   <a class="choice" href="#hoy" style="--i:4"><span class="ico">${ic('lock')}</span><span><b>Soy del equipo</b><span class="mut small">Entra con tu código para revisar postulaciones, estudiantes, cartas y contactos.</span></span><span class="go">${ic('arrow')}</span></a>
  </div>
- <div class="st" style="margin-top:18px"><div class="card hl" style="--i:5"><h3>Cómo funciona</h3>
+ <div class="grid2 st" style="margin-top:18px"><div class="card" style="--i:5"><span class="eyebrow">${ic('grad',14)} Sobre el diplomado</span><div class="kpis" style="margin:4px 0 10px"><div class="kpi c3"><b data-n="300">300</b>graduados en la edición 2025</div><div class="kpi c1"><b data-n="120">120</b>horas de formación</div></div><p class="small mut" style="margin:0">Para estudiantes de secundaria de las modalidades Técnico-Profesional y Artes, y del programa PREPARA. Los proyectos finales trabajan salud, medioambiente y bienestar social. Datos de la edición 2025, según la prensa.</p></div><div class="card hl" style="--i:6"><h3>Cómo funciona</h3>
   <ol class="howto">
    <li>Te postulas desde el celular.</li>
    <li>Tu solicitud le aparece al equipo en su panel, al momento.</li>
    <li>El equipo la revisa y te admite. Cada cambio te deja un mensaje en «Mi solicitud».</li>
    <li>Si te admiten, quedas matriculado(a) y desde ahí puedes pedir una carta de recomendación.</li>
-  </ol></div></div>`);
+  </ol></div></div>
+ <p class="tiny mut" style="margin-top:16px;text-align:center">Demo preparada por TheRojas AI Agency para la Fundación Impulsa tu Liderazgo RD.</p>`);
  V.querySelectorAll('.choice').forEach(c=>c.addEventListener('pointermove',e=>{const r=c.getBoundingClientRect();c.style.setProperty('--mx',(e.clientX-r.left)+'px');c.style.setProperty('--my',(e.clientY-r.top)+'px')}));
 }
 const FIELDS=['nombre','correo','tel','ocupacion','motivo'];
@@ -457,28 +459,29 @@ function postular(){
   $('again').onclick=()=>{ui.draft={again:true};render()};return}
  show(`<div style="max-width:660px;margin:0 auto" class="st">
  <div style="--i:0"><span class="eyebrow">${ic('form',14)} ${COHORTE}</span><h2>Formulario de postulación</h2>
- <p class="mut small">Diplomado de Impulsa tu Liderazgo RD. Te toma unos 2 minutos.</p>
+ <p class="mut small">Diplomado de Liderazgo y Emprendimiento «Yo Emprendedor» · Fundación Impulsa tu Liderazgo RD. Te toma unos 2 minutos.</p>
  <div class="meter" aria-hidden="true"><i id="meter"></i></div><p class="tiny mut" id="meterT"></p></div>
  <form id="f" novalidate class="card" style="--i:1">
   <label for="nombre">Nombre completo</label><input id="nombre" required autocomplete="name" maxlength="80">
   <label for="correo">Correo</label><input id="correo" type="email" required autocomplete="email" maxlength="100" placeholder="tu@correo.com">
   <label for="tel">Teléfono o WhatsApp</label><input id="tel" type="tel" required autocomplete="tel" maxlength="30" placeholder="809-000-0000">
   <label for="provincia">Provincia</label><select id="provincia">${['Distrito Nacional','Santo Domingo Este','Santo Domingo Oeste','Santo Domingo Norte','Santiago','La Vega','San Cristóbal','Puerto Plata','La Romana','San Pedro de Macorís','Otra'].map(p=>`<option>${p}</option>`).join('')}</select>
-  <label for="ocupacion">¿A qué te dedicas?</label><input id="ocupacion" required placeholder="Estudiante, trabajo, voluntariado…" maxlength="80">
-  <label for="motivo">¿Por qué quieres hacer el diplomado? <span>(2 o 3 líneas)</span></label><textarea id="motivo" required maxlength="1200" placeholder="Cuéntanos qué te gustaría lograr…"></textarea>
+  <label for="ocupacion">Centro educativo</label><input id="ocupacion" required placeholder="Nombre de tu liceo o politécnico" maxlength="80">
+  <label for="modalidad">Modalidad</label><select id="modalidad">${['Técnico-Profesional','Artes','PREPARA','Otra'].map(p=>`<option>${p}</option>`).join('')}</select>
+  <label for="motivo">¿Por qué quieres hacer el diplomado? <span>(2 o 3 líneas)</span></label><textarea id="motivo" required maxlength="1200" placeholder="Qué te gustaría lograr y qué proyecto te gustaría hacer…"></textarea>
   <div id="docsBox"></div>
   <p class="tiny mut" style="margin-top:14px">Al enviar, tus datos los verán el equipo de la fundación y TheRojas AI Agency, solo para esta prueba.</p>
   <p id="err" class="err" hidden></p>
   <div class="row" style="margin-top:12px"><button type="submit" id="send" style="flex:1">${ic('send')}<span>Enviar postulación</span></button></div>
  </form></div>`);
- for(const k of['nombre','correo','tel','provincia','ocupacion','motivo'])if(d[k])$(k).value=d[k];
+ for(const k of['nombre','correo','tel','provincia','ocupacion','modalidad','motivo'])if(d[k])$(k).value=d[k];
  cfg().then(c=>{const box=$('docsBox');if(!box)return;box.innerHTML=`<h3 style="margin:22px 0 2px">Documentos</h3><p class="tiny mut">Si no los tienes a mano, puedes enviarlos después desde «Mi solicitud». En esta demo solo se guarda el nombre del archivo.</p>`+(c.docs.length?c.docs.map((n,i)=>`<label for="doc${i}">${esc(n)}</label><input id="doc${i}" type="file" data-doc="${esc(n)}">`).join(''):`<label for="doc0">Documento <span>(opcional)</span></label><input id="doc0" type="file" data-doc="Documento 1">`)});
  const meter=()=>{const n=FIELDS.filter(k=>$(k).value.trim()).length;$('meter').style.width=(n/FIELDS.length*100)+'%';$('meterT').textContent=n===FIELDS.length?'Todo listo para enviar':`${n} de ${FIELDS.length} datos completos`;FIELDS.forEach(k=>$(k).classList.toggle('okf',!!$(k).value.trim()))};
  meter();
  $('f').addEventListener('input',e=>{if(e.target.id&&e.target.type!=='file'){ui.draft[e.target.id]=e.target.value;LS.set('itl-draft',ui.draft);meter()}});
  $('f').onsubmit=async e=>{e.preventDefault();
   const er=$('err');er.hidden=true;
-  const v={};for(const k of['nombre','correo','tel','provincia','ocupacion','motivo'])v[k]=$(k).value.trim();
+  const v={};for(const k of['nombre','correo','tel','provincia','ocupacion','modalidad','motivo'])v[k]=$(k).value.trim();
   const fail=t=>{er.hidden=false;er.innerHTML=ic('x',16)+'<span></span>';er.lastChild.textContent=t;const f=$('f');f.classList.remove('shake');void f.offsetWidth;f.classList.add('shake')};
   const miss=FIELDS.filter(k=>!v[k]);
   if(miss.length){fail('Falta llenar: '+miss.map(k=>$(k).labels[0].childNodes[0].textContent.trim()).join(', ')+'.');$(miss[0]).focus();return}
@@ -492,7 +495,7 @@ async function miEstado(){
  if(!mine){show(`<div class="card hl" style="max-width:620px;margin:0 auto">${empty('form','Aún no te has postulado desde este teléfono. Llena el formulario y aquí verás cómo avanza tu solicitud.')}<div class="row" style="justify-content:center"><a class="btn" href="#postular">${ic('send')}Postularme</a></div></div>`);return}
  loading();
  let r;try{r=await api(`/api/public/me?id=${encodeURIComponent(mine.id)}&token=${encodeURIComponent(mine.token)}`)}
- catch(e){show(`<div class="card">${empty('x',esc(e.message))}<div class="row" style="justify-content:center">${e.status===404?`<button id="fg">Olvidar esta postulación</button>`:`<button id="rt">${ic('refresh')}Intentar de nuevo</button>`}</div></div>`);if($('rt'))$('rt').onclick=render;if($('fg'))$('fg').onclick=()=>{mine=null;LS.del('itl-mine');render()};return}
+ catch(e){show(`<div class="card">${empty('x',e.status===404?'No encontramos tu postulación. Puede que la demo se haya reiniciado.':esc(e.message))}<div class="row" style="justify-content:center">${e.status===404?`<button id="fg">${ic('send')}Postularme de nuevo</button>`:`<button id="rt">${ic('refresh')}Intentar de nuevo</button>`}</div></div>`);if($('rt'))$('rt').onclick=render;if($('fg'))$('fg').onclick=()=>{mine=null;LS.del('itl-mine');location.hash='postular'};return}
  if(route()!=='mi-estado')return;
  const{app:a,st:s,letters}=r;
  const no=a.estado==='noadmitida';
@@ -579,17 +582,20 @@ function hoy(){
  <div class="sec card hl" style="--i:6"><div class="qrbox"><img src="/qr.svg" alt="Código QR del formulario de postulación" width="150" height="150"><div>
   <h3 style="margin-bottom:4px">Comparte el formulario</h3><p class="small mut">Con este enlace o el QR, todas las postulaciones entran por un solo lado y llegan aquí.</p>
   <div class="linkbox">${ic('send',16)}<span id="flink">${esc(link)}</span></div>
-  <div class="row"><button class="sm" id="cl">${ic('copy')}Copiar enlace</button><a class="btn plain sm" href="/qr.svg?descargar" download="qr-postulacion-impulsa.svg">${ic('down')}Descargar QR</a><a class="btn wa sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('Postúlate al diplomado de Impulsa tu Liderazgo RD aquí: '+link)}">${ic('wa')}Compartir</a></div></div></div></div>
+  <div class="row"><button class="sm" id="cl">${ic('copy')}Copiar enlace</button><a class="btn plain sm" href="/qr.svg?descargar" download="qr-postulacion-impulsa.svg">${ic('down')}Descargar QR</a><a class="btn wa sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('Postúlate al diplomado «Yo Emprendedor» de Impulsa tu Liderazgo RD aquí: '+link)}">${ic('wa')}Compartir</a></div></div></div></div>
  <div class="sec card" style="--i:7"><h3>${ic('doc',20)} Documentos que se piden</h3>
   <p class="small mut">El formulario pide estos documentos. Si alguien no los sube, el sistema se los pide solo.${conf?.ejemplo?' Esta lista es de ejemplo: cámbiala por la de la fundación.':''}</p>
   <div class="doclist" id="dl">${docs.map((d,i)=>`<div><span class="sp">${esc(d)}</span><button class="plain" data-rm="${i}" aria-label="Quitar ${esc(d)}">${ic('x')}</button></div>`).join('')||'<p class="mut small">No se pide ningún documento.</p>'}</div>
   <div class="row"><input id="nd" placeholder="Ej.: carta de recomendación" maxlength="60" style="flex:1"><button class="sm" id="ad">${ic('plus')}Agregar</button></div></div>
- <div style="--i:8;margin-top:26px"><button class="plain sm" id="out">${ic('out')}Salir del panel</button></div>
+ <div class="row" style="--i:8;margin-top:26px"><button class="plain sm" id="out">${ic('out')}Salir del panel</button><button class="ghost sm" id="rst">${ic('refresh')}Reiniciar demo</button></div>
  </div>`);
  const saveDocs=async list=>{const c={id:'docs',docs:list};S.config=[c,...(S.config||[]).filter(x=>x.id!=='docs')];CFG=null;await save('config',c,'Lista de documentos guardada');render()};
  V.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>saveDocs(docs.filter((_,i)=>i!==+b.dataset.rm)));
  $('ad').onclick=()=>{const v=$('nd').value.trim();if(!v){$('nd').focus();return}if(docs.length>=8){toast('Máximo 8 documentos');return}saveDocs([...docs,v])};
  $('cl').onclick=()=>copy(link);
+ $('rst').onclick=()=>{sheet(`<div class="lockico" style="color:var(--amb);border-color:rgba(246,183,92,.4);background:linear-gradient(140deg,rgba(246,183,92,.25),rgba(246,183,92,.05))">${ic('refresh')}</div><h2>¿Reiniciar la demo?</h2><p>Se borra todo lo que se ha hecho en la demo, incluidas las postulaciones que enviaron los muchachos, y vuelven los datos de ejemplo. No se puede deshacer.</p><div class="row" style="margin-top:16px"><button id="rsy" style="background:linear-gradient(180deg,#f6b75c,#c9852e);color:#2a1700">${ic('refresh')}Sí, reiniciar</button><button class="plain" id="rsn">Cancelar</button></div>`);
+  $('rsn').onclick=closeSheet;
+  $('rsy').onclick=async()=>{const b=$('rsy');b.disabled=true;b.innerHTML='<span class="spin"></span>Reiniciando…';try{await api('/api/team/reset',{method:'POST',body:'{}'});CFG=null;await loadTeam();toast('Demo reiniciada con los datos de ejemplo')}catch(e){toast('No se reinició: '+e.message)}closeSheet()}};
  $('out').onclick=()=>{team=null;S=null;LS.del('itl-team');location.hash='inicio';toast('Saliste del panel')};
  V.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>openApp(b.dataset.a));
  V.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>openLetter(b.dataset.l));
@@ -618,7 +624,7 @@ function openApp(id,stay){
  const next={recibida:[['revision','Pasar a revisión','track']],revision:[['admitida','Admitir','check'],['noadmitida','No admitir','x']],admitida:[],noadmitida:[['revision','Volver a revisión','refresh']]}[a.estado];
  sheet(`<div class="row" style="margin-bottom:6px">${av(a.nombre)}<div class="sp"><h2 style="margin:0">${esc(a.nombre)}${ej(a)}</h2><p class="mut small" style="margin:0">Postuló el ${fdate(a.fecha)}</p></div></div>
  <p style="margin-top:12px">${pill(a.estado)}</p>
- <div class="info">${[['mail',a.correo],['phone',a.tel],['pin',a.provincia],['brief',a.ocupacion]].map(([i,v])=>`<div>${ic(i)}<span>${esc(v)}</span></div>`).join('')}</div>
+ <div class="info">${[['mail',a.correo],['phone',a.tel],['pin',a.provincia],['brief',a.ocupacion],...(a.modalidad?[['grad','Modalidad '+a.modalidad]]:[])].map(([i,v])=>`<div>${ic(i)}<span>${esc(v)}</span></div>`).join('')}</div>
  <h3>Por qué quiere el diplomado</h3><p>${esc(a.motivo)}</p>
  <h3>Documentos</h3><div class="docs">${Object.entries(docsOf(a)).map(([k,v])=>`<div class="ok">${ic('check')}<span><b>${esc(k)}</b><br><span class="mut tiny">${esc(v)}</span></span></div>`).join('')}${faltan(a).map(k=>`<div class="no">${ic('x')}<span><b>${esc(k)}</b><br><span class="tiny late">Falta · se le pidió automáticamente</span></span></div>`).join('')}${!Object.keys(docsOf(a)).length&&!faltan(a).length?'<p class="mut small">No subió documentos.</p>':''}</div>
  ${waLink(a.tel,'x')?`<a class="btn wa" style="width:100%;margin-top:6px" href="${esc(waLink(a.tel,waMsg(a)))}" target="_blank" rel="noopener" id="wab">${ic('wa')}${faltan(a).length?'Pedir documentos por WhatsApp':'Escribirle por WhatsApp'}</a><p class="tiny mut" style="margin-top:6px">Se abre tu WhatsApp con el mensaje ya escrito; tú solo lo envías.</p>`:''}
@@ -646,6 +652,7 @@ function openStudent(id){
  const s=S.st.find(x=>x.id===id);const p=avg(s);
  sheet(`<div class="row">${av(s.nombre)}<div class="sp"><h2 style="margin:0">${esc(s.nombre)}${ej(s)}</h2><p class="mut small" style="margin:0">${esc(s.cohorte)} · Sincronizado con Moodle ${fdate(s.sync)} <span class="sim">simulado</span></p></div></div>
  <div class="kpis">${kpi(p,'Promedio','c1')}${kpi(s.asistencia,'Asistencia','c3','%')}<div class="kpi c2"><b>${s.notas.filter(n=>n.nota).length}/${s.notas.length}</b>Cursos completados</div><div class="kpi c4"><b style="font-size:22px">${esc(s.participacion)}</b>Participación</div></div>
+ ${s.proyecto?`<p class="small"><span class="pill s-recibida">Proyecto final: ${esc(s.proyecto)}</span></p>`:''}
  <div class="card" style="padding:8px 16px">${s.notas.map(n=>`<div class="bar"><span>${esc(n.curso)}</span><span class="tr"><i data-w="${n.nota||0}" class="${n.nota&&n.nota<75?'lo':''}"></i></span><b>${n.nota??'<span class="mut tiny">En curso</span>'}</b></div>`).join('')}</div>
  <div class="row" style="margin-top:16px"><button id="mk">${ic('pen')}Preparar carta de recomendación</button><button class="ghost" id="rep">${ic('copy')}Copiar reporte del estudiante</button></div>`);
  $('mk').onclick=async()=>{const l={id:uid(),sid:s.id,pidio:'',firmo:'',fecha:iso(TODAY()),estado:'borrador',entrega:'',texto:''};l.texto=letterText(s,'','');S.letters.unshift(l);await save('letters',l);openLetter(l.id)};
@@ -677,7 +684,7 @@ function reportes(){
  const adm=S.apps.filter(a=>a.estado==='admitida').length,tot=S.apps.length;
  const funnel=[['Postulaciones',tot],['Revisadas',S.apps.filter(a=>a.estado!=='recibida').length],['Admitidas',adm]];
  show(`<div class="head"><h2 class="sp">${riesgo.length?`${riesgo.length} estudiante${riesgo.length>1?'s':''} de la cohorte necesita${riesgo.length>1?'n':''} apoyo`:'La cohorte va bien'}</h2></div>
- <p class="mut small">${COHORTE} · notas y asistencia de ejemplo <span class="sim">Moodle simulado</span></p>
+ <p class="mut small">${COHORTE_ACTUAL}, en curso · notas y asistencia de ejemplo <span class="sim">Moodle simulado</span></p>
  <div class="kpis">${kpi(prom,'Promedio general','c1')}${kpi(asis,'Asistencia promedio','c3','%')}<div class="kpi c2"><b>${adm} de ${tot}</b>Postulantes admitidos</div>${kpi(S.letters.filter(l=>l.estado==='entregada').length,'Cartas entregadas','c4')}</div>
  <div class="grid2">
  <div class="card"><h3>Asistencia por estudiante</h3>${st.slice().sort((a,b)=>b.asistencia-a.asistencia).map(s=>`<div class="bar"><span>${esc(s.nombre.split(' ').slice(0,2).join(' '))}</span><span class="tr"><i class="${s.asistencia<80?'lo':''}" data-w="${+s.asistencia}"></i></span><b>${+s.asistencia}%</b></div>`).join('')}<p class="mut tiny" style="margin-top:10px">En ámbar: menos de 80% de asistencia.</p></div>
@@ -687,7 +694,7 @@ function reportes(){
  </div></div>
  ${riesgo.length?`<div class="card" style="margin-top:16px;border-color:rgba(246,183,92,.3)"><h3>Para dar seguimiento</h3><div class="list">${riesgo.map(s=>`<div class="row small" style="gap:12px">${av(s.nombre)}<span class="sp"><b>${esc(s.nombre)}</b><br><span class="mut">asistencia ${s.asistencia}%, promedio ${avg(s)}</span></span></div>`).join('')}</div></div>`:''}
  <div class="row" style="margin-top:16px"><button id="cp">${ic('copy')}Copiar reporte de la cohorte</button></div>`);
- $('cp').onclick=()=>copy(`Reporte ${COHORTE}\nPromedio general: ${prom}\nAsistencia promedio: ${asis}%\nPostulantes admitidos: ${adm} de ${tot}\n\nEstudiante | Promedio | Asistencia | Participación\n`+st.map(s=>`${s.nombre} | ${avg(s)} | ${s.asistencia}% | ${s.participacion}`).join('\n'));
+ $('cp').onclick=()=>copy(`Reporte ${COHORTE_ACTUAL}\nPromedio general: ${prom}\nAsistencia promedio: ${asis}%\nPostulantes admitidos: ${adm} de ${tot}\n\nEstudiante | Promedio | Asistencia | Participación\n`+st.map(s=>`${s.nombre} | ${avg(s)} | ${s.asistencia}% | ${s.participacion}`).join('\n'));
 }
 function crm(){
  const tipos=['Todos','Donante','Aliado','Voluntario','Estudiante'];
