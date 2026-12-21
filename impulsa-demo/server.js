@@ -126,9 +126,9 @@ async function handle(req, res) {
   if (p === '/salud') return send(res, 200, { ok: true, guardado: store.mode });
   if (req.method === 'GET' && p === '/qr.svg') {
     const proto = String(req.headers['x-forwarded-proto'] || 'http').split(',')[0];
-    const link = `${proto}://${req.headers.host}/#postular`;
+    const link = `${proto}://${req.headers.host}/`;
     const svg = await QR.toString(link, { type: 'svg', margin: 2, width: 512, color: { dark: '#161b33', light: '#ffffff' } });
-    const h = { 'content-type': 'image/svg+xml', 'cache-control': 'public, max-age=3600' };
+    const h = { 'content-type': 'image/svg+xml', 'cache-control': 'no-cache' };
     if (url.searchParams.has('descargar')) h['content-disposition'] = 'attachment; filename="qr-postulacion-impulsa.svg"';
     res.writeHead(200, h); return res.end(svg);
   }

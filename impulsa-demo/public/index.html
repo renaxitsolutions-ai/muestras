@@ -556,7 +556,7 @@ function hoy(){
  const name=id=>S.st.find(s=>s.id===id)?.nombre||'';
  const conf=(S.config||[]).find(c=>c.id==='docs');
  const docs=conf?.docs||[];
- const link=location.origin+'/#postular';
+ const link=location.origin+'/';
  const h=new Date().getHours();
  const total=decidir.length+cartas.length+venc.length;
  const appRow=(a,i)=>`<button class="item ${a.visto?'':'new'}" data-a="${esc(a.id)}" style="--i:${Math.min(i,10)}">${av(a.nombre)}<span class="t"><b>${esc(a.nombre)}${ej(a)}</b><span class="mut small">${esc(a.provincia)} · ${fdate(a.fecha)}${a.visto?'':' · <span class="newdot"><span class="dot"></span>nueva</span>'}</span>${faltan(a).length?`<span class="chipw" style="margin-top:4px">${ic('doc',12)} Faltan ${faltan(a).length}</span>`:''}</span>${pill(a.estado)}</button>`;
