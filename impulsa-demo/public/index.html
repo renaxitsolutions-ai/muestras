@@ -60,6 +60,7 @@ nav.tabs{position:sticky;top:calc(63px + env(safe-area-inset-top));z-index:25;pa
  nav.tabs{position:fixed;top:auto;bottom:0;left:0;right:0;padding:0 10px calc(10px + env(safe-area-inset-bottom))}
  .tabsin{width:auto;margin:0;justify-content:space-around;border-radius:22px;background:rgba(14,18,48,.9);box-shadow:0 -10px 40px -10px rgba(0,0,0,.6)}
  .tabsin a{flex:1;flex-direction:column;gap:3px;padding:8px 2px;font-size:11px;min-height:56px;justify-content:center;text-align:center;line-height:1.1}
+ .tabsin a span:not(.badge){max-width:76px}
  .tabsin a svg{width:22px;height:22px}
  .tabsin .badge{position:absolute;top:4px;right:calc(50% - 24px);min-width:18px;height:18px;font-size:10.5px}
  .tind{border-radius:16px}
@@ -406,7 +407,7 @@ function afterPaint(root){
 
 const STU=['inicio','postular','mi-estado'];
 const TEAM=['hoy','postulaciones','estudiantes','reportes','crm'];
-const TAB={inicio:'Inicio',postular:'Postularme','mi-estado':'Mi solicitud',hoy:'Hoy',postulaciones:'Postulaciones',estudiantes:'Estudiantes',reportes:'Reportes',crm:'Contactos'};
+const TAB={inicio:'Inicio',postular:'Postularme','mi-estado':'Mi solicitud',hoy:'Hoy',postulaciones:'Postulaciones',estudiantes:'Estudiantes',reportes:'Reportes',crm:'Contactos (CRM)'};
 const TABI={inicio:'home',postular:'form','mi-estado':'track',hoy:'sun',postulaciones:'inbox',estudiantes:'grad',reportes:'chart',crm:'users'};
 const route=()=>{const h=location.hash.slice(1);return TAB[h]?h:'inicio'};
 function moveInd(){const a=document.querySelector('#tabs a.on'),i=$('tind');if(!a||!i)return;i.style.width=a.offsetWidth+'px';i.style.transform=`translateX(${a.offsetLeft}px)`}
