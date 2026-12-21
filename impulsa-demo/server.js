@@ -12,6 +12,7 @@ const TEAM_CODE = process.env.TEAM_CODE || '';
 const KINDS = ['apps', 'st', 'letters', 'contacts', 'tasks', 'config'];
 const DEFAULT_DOCS = ['Carta de motivación', 'Certificado de estudios'];
 const PAGE = fs.readFileSync(path.join(__dirname, 'public', 'index.html'));
+const LOGOS = Object.fromEntries(['logo', 'logo-claro', 'logo-simbolo', 'logo-marca'].map(n => ['/' + n + '.png', fs.readFileSync(path.join(__dirname, 'public', n + '.png'))]));
 
 /* ---------- almacenamiento ---------- */
 let store;
@@ -123,6 +124,7 @@ async function handle(req, res) {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
   if (req.method === 'GET' && (p === '/' || p === '/index.html')) { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' }); return res.end(PAGE); }
+  if (req.method === 'GET' && LOGOS[p]) { res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' }); return res.end(LOGOS[p]); }
   if (p === '/salud') return send(res, 200, { ok: true, guardado: store.mode });
   if (req.method === 'GET' && p === '/qr.svg') {
     const proto = String(req.headers['x-forwarded-proto'] || 'http').split(',')[0];

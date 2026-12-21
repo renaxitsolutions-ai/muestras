@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a0d1f">
 <title>Impulsa tu Liderazgo RD · Demo</title>
+<link rel="icon" type="image/png" href="/logo-simbolo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -33,7 +34,12 @@ p{margin:0 0 .8em}a{color:var(--lav)}
 header{position:sticky;top:0;z-index:30;backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);background:rgba(8,11,28,.72);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
 .top{display:flex;align-items:center;gap:12px;padding:12px 18px;max-width:1120px;margin:0 auto}
 .logo{display:flex;align-items:center;gap:10px;flex:1;text-decoration:none;color:var(--ink)}
-.mark{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;flex:none;background:linear-gradient(140deg,var(--pur),#3a2a9a);box-shadow:0 0 0 1px rgba(255,255,255,.14) inset,0 8px 24px -8px var(--pur)}
+.mark{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;background:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.3) inset,0 8px 24px -8px var(--pur)}
+.mark img{width:26px;height:auto;display:block}
+.wm{position:fixed;inset:-60%;z-index:0;pointer-events:none;background:url(/logo-marca.png) 0 0/300px auto repeat;opacity:.05;transform:rotate(-24deg)}
+@media(max-width:720px){.wm{background-size:220px auto;opacity:.055}}
+main,footer{position:relative;z-index:1}
+.brandlogo{display:block;width:min(190px,52vw);height:auto;margin:0 0 16px}
 .logo b{font-family:"Space Grotesk",sans-serif;font-size:16px;display:block;line-height:1.15}
 .logo small{font-size:12px;color:var(--mut);display:block}
 .mode{position:relative;display:grid;grid-template-columns:1fr 1fr;background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:4px;flex:none}
@@ -267,11 +273,12 @@ a.kpi:hover{transform:translateY(-2px);border-color:rgba(143,116,255,.45)}
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
+<div class="wm" aria-hidden="true"></div>
 <header>
   <div class="top">
     <a class="logo" href="#inicio" aria-label="Inicio">
-      <span class="mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3 6 6 .9-4.5 4.3 1 6.3L12 16.6 6.5 19.5l1-6.3L3 8.9 9 8z"/></svg></span>
-      <span><b>Impulsa tu Liderazgo RD</b><small>Diplomado «Yo Emprendedor» · Demo</small></span>
+      <span class="mark"><img src="/logo-simbolo.png" alt="" width="26" height="31"></span>
+      <span><b>Fundación Impulsa tu Liderazgo RD</b><small>Diplomado «Yo Emprendedor» · Demo</small></span>
     </a>
     <div class="mode" id="mode" aria-label="Elegir vista">
       <span class="ind"></span>
@@ -430,7 +437,7 @@ const orbit=()=>`<svg class="orbit" viewBox="0 0 520 450" role="img" aria-label=
 </svg>`;
 function inicio(){
  show(`<section class="hero st">
-  <div style="--i:0"><span class="eyebrow">${ic('spark',14)} Diplomado «Yo Emprendedor» · Postulaciones ${COHORTE.slice(-4)}</span>
+  <div style="--i:0"><img class="brandlogo" src="/logo-claro.png" alt="Fundación Impulsa tu Liderazgo RD" width="266" height="188"><span class="eyebrow">${ic('spark',14)} Diplomado «Yo Emprendedor» · Postulaciones ${COHORTE.slice(-4)}</span>
    <h1>Postúlate a «Yo Emprendedor» desde tu celular</h1>
    <p class="lead">El Diplomado de Liderazgo y Emprendimiento de la Fundación Impulsa tu Liderazgo RD, junto al MINERD: liderazgo, oratoria, emprendimiento e inteligencia emocional. Lo que envíes aquí le llega de verdad al equipo de la fundación.</p>
    <div class="row" style="margin-top:18px"><a class="btn" href="#postular">${ic('send')}Postularme ahora</a><a class="btn plain" href="#mi-estado">Ya me postulé</a></div></div>
