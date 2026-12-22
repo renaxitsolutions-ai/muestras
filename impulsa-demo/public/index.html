@@ -483,7 +483,7 @@ function postular(){
   <div class="row" style="margin-top:12px"><button type="submit" id="send" style="flex:1">${ic('send')}<span>Enviar postulación</span></button></div>
  </form></div>`);
  for(const k of['nombre','correo','tel','provincia','ocupacion','modalidad','motivo'])if(d[k])$(k).value=d[k];
- cfg().then(c=>{const box=$('docsBox');if(!box)return;box.innerHTML=`<h3 style="margin:22px 0 2px">Documentos</h3><p class="tiny mut">Si no los tienes a mano, puedes enviarlos después desde «Mi solicitud». En esta demo solo se guarda el nombre del archivo.</p>`+(c.docs.length?c.docs.map((n,i)=>`<label for="doc${i}">${esc(n)}</label><input id="doc${i}" type="file" data-doc="${esc(n)}">`).join(''):`<label for="doc0">Documento <span>(opcional)</span></label><input id="doc0" type="file" data-doc="Documento 1">`)});
+ cfg().then(c=>{const box=$('docsBox');if(!box)return;box.innerHTML=`<h3 style="margin:22px 0 2px">Documentos</h3><p class="tiny mut">Si no los tienes a mano, puedes enviarlos después desde «Mi solicitud». Sube un PDF o una foto de hasta 3 MB. Solo el equipo de la fundación puede verlos.</p>`+(c.docs.length?c.docs.map((n,i)=>`<label for="doc${i}">${esc(n)}</label><input id="doc${i}" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" data-doc="${esc(n)}">`).join(''):`<label for="doc0">Documento <span>(opcional)</span></label><input id="doc0" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" data-doc="Documento 1">`)});
  const meter=()=>{const n=FIELDS.filter(k=>$(k).value.trim()).length;$('meter').style.width=(n/FIELDS.length*100)+'%';$('meterT').textContent=n===FIELDS.length?'Todo listo para enviar':`${n} de ${FIELDS.length} datos completos`;FIELDS.forEach(k=>$(k).classList.toggle('okf',!!$(k).value.trim()))};
  meter();
  $('f').addEventListener('input',e=>{if(e.target.id&&e.target.type!=='file'){ui.draft[e.target.id]=e.target.value;LS.set('itl-draft',ui.draft);meter()}});
@@ -494,8 +494,8 @@ function postular(){
   const miss=FIELDS.filter(k=>!v[k]);
   if(miss.length){fail('Falta llenar: '+miss.map(k=>$(k).labels[0].childNodes[0].textContent.trim()).join(', ')+'.');$(miss[0]).focus();return}
   if(!/^\S+@\S+\.\S+$/.test(v.correo)){fail('Revisa el correo, parece incompleto.');$('correo').focus();return}
-  v.docs={};document.querySelectorAll('#f [data-doc]').forEach(i=>{if(i.files&&i.files[0])v.docs[i.dataset.doc]=i.files[0].name});
   const b=$('send');b.disabled=true;b.innerHTML='<span class="spin"></span><span>Enviando…</span>';
+  try{v.docs=await collectDocs($('f'))}catch(x){fail(x.message);b.disabled=false;b.innerHTML=ic('send')+'<span>Enviar postulación</span>';return}
   try{const r=await api('/api/public/apply',{method:'POST',body:JSON.stringify(v)});mine=r;LS.set('itl-mine',r);ui.draft={};LS.del('itl-draft');S=null;burst();location.hash='mi-estado';toast('Postulación enviada')}
   catch(x){fail(x.message);b.disabled=false;b.innerHTML=ic('send')+'<span>Enviar postulación</span>'}};
 }
@@ -515,7 +515,8 @@ async function miEstado(){
   <div class="track" aria-label="Avance de tu solicitud"><span class="fill" data-fill="${idx/3*75}%"></span>${steps.map(([t,i],k)=>`<div class="${k<=idx&&!(no&&k===2)?'done':''} ${k===idx&&k<3&&!no?'cur':''} ${no&&k===2?'no':''}"><i>${ic(i)}</i>${t}</div>`).join('')}</div>
   ${a.estado==='recibida'||a.estado==='revision'?`<div class="row" style="margin-top:16px"><span class="live sp"><span class="dot"></span>El equipo de la fundación ya puede ver tu solicitud. Vuelve aquí para ver cómo avanza.</span><button class="plain sm" id="rf">${ic('refresh')}Actualizar</button></div>`:''}
  </div>
- ${faltan(a).length?`<div class="card" style="--i:1;margin-top:20px;border-color:rgba(246,183,92,.35)"><h3 style="display:flex;gap:8px;align-items:center"><span class="late">${ic('doc',20)}</span>Te faltan documentos</h3><p class="small mut">Súbelos aquí para completar tu postulación. En esta demo solo se guarda el nombre del archivo.</p>${faltan(a).map((n,i)=>`<label for="fd${i}">${esc(n)}</label><input id="fd${i}" type="file" data-doc="${esc(n)}">`).join('')}<p id="fderr" class="err" hidden></p><div style="margin-top:14px"><button id="fdsend">${ic('send')}Enviar documentos</button></div></div>`:''}
+ ${Object.keys(a.docs||{}).length?`<div class="card" style="--i:1;margin-top:20px"><h3 style="display:flex;gap:8px;align-items:center">${ic('doc',20)}Tus documentos</h3><p class="small mut">Si enviaste algo por error, quítalo con la X y vuelve a subirlo.</p><div class="docs">${Object.entries(a.docs).map(([k,v])=>`<div class="ok">${ic('check')}<span class="sp"><b>${esc(k)}</b><br><span class="mut tiny">${esc(v)}</span></span><button class="plain sm" data-del="${esc(k)}" aria-label="Quitar ${esc(k)}" title="Quitar">${ic('x')}</button></div>`).join('')}</div></div>`:''}
+ ${faltan(a).length?`<div class="card" style="--i:1;margin-top:20px;border-color:rgba(246,183,92,.35)"><h3 style="display:flex;gap:8px;align-items:center"><span class="late">${ic('doc',20)}</span>Te faltan documentos</h3><p class="small mut">Súbelos aquí para completar tu postulación. Sube un PDF o una foto de hasta 3 MB. Solo el equipo de la fundación puede verlos.</p>${faltan(a).map((n,i)=>`<label for="fd${i}">${esc(n)}</label><input id="fd${i}" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" data-doc="${esc(n)}">`).join('')}<p id="fderr" class="err" hidden></p><div style="margin-top:14px"><button id="fdsend">${ic('send')}Enviar documentos</button></div></div>`:''}
  <div style="--i:1;margin-top:24px"><h3>Mensajes que te llegaron</h3>
  <p class="mut small">En el sistema real también te llegarían por correo o WhatsApp. En esta demo se muestran aquí.</p>
  ${a.log.slice().reverse().map((m,i)=>`<div class="msg ${i===0&&a.estado==='admitida'?'cy':''}"><small>${ic('spark',12)} Impulsa tu Liderazgo RD · ${fdate(m.f)}</small>${esc(m.tx)}</div>`).join('')}</div>
@@ -528,10 +529,30 @@ async function miEstado(){
   </div>`:''}
  </div>`);
  if($('rf'))$('rf').onclick=render;
- if($('fdsend'))$('fdsend').onclick=async()=>{const docs={};V.querySelectorAll('[data-doc]').forEach(i=>{if(i.files&&i.files[0])docs[i.dataset.doc]=i.files[0].name});if(!Object.keys(docs).length){const e=$('fderr');e.hidden=false;e.textContent='Elige al menos un archivo.';return}const b=$('fdsend');b.disabled=true;b.innerHTML='<span class="spin"></span>Enviando…';try{await api('/api/public/docs',{method:'POST',body:JSON.stringify({...mine,docs})});burst();toast('Documentos enviados');render()}catch(e){toast(e.message);b.disabled=false;b.innerHTML=ic('send')+'Enviar documentos'}};
+ V.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{b.disabled=true;b.innerHTML='<span class="spin"></span>';try{await api('/api/public/docs',{method:'POST',body:JSON.stringify({...mine,borrar:b.dataset.del})});toast('Documento quitado. Ya puedes subirlo de nuevo.');render()}catch(e){toast(e.message);b.disabled=false;b.innerHTML=ic('x')}});
+ if($('fdsend'))$('fdsend').onclick=async()=>{let docs;try{docs=await collectDocs(V)}catch(x){const e=$('fderr');e.hidden=false;e.textContent=x.message;return}if(!Object.keys(docs).length){const e=$('fderr');e.hidden=false;e.textContent='Elige al menos un archivo.';return}const b=$('fdsend');b.disabled=true;b.innerHTML='<span class="spin"></span>Enviando…';try{await api('/api/public/docs',{method:'POST',body:JSON.stringify({...mine,docs})});burst();toast('Documentos enviados');render()}catch(e){toast(e.message);b.disabled=false;b.innerHTML=ic('send')+'Enviar documentos'}};
  if($('pedir'))$('pedir').onclick=async()=>{const b=$('pedir');b.disabled=true;b.innerHTML='<span class="spin"></span>Enviando…';try{await api('/api/public/letter',{method:'POST',body:JSON.stringify({...mine,para:$('para').value})});toast('Solicitud enviada al equipo');render()}catch(e){toast(e.message);b.disabled=false;b.innerHTML=ic('doc')+'Pedir carta'}};
 }
 
+/* ---------- archivos ---------- */
+const DOC_TYPES=['application/pdf','image/jpeg','image/png','image/webp'];
+function readDoc(file){return new Promise((ok,bad)=>{
+ if(!DOC_TYPES.includes(file.type)){bad(new Error(`«${file.name}» no es PDF ni foto (JPG o PNG).`));return}
+ const fr=new FileReader();fr.onerror=()=>bad(new Error(`No se pudo leer «${file.name}».`));
+ if(file.type==='application/pdf'){if(file.size>3*1024*1024){bad(new Error(`«${file.name}» pesa más de 3 MB.`));return}
+  fr.onload=()=>ok({name:file.name,type:file.type,data:String(fr.result).split(',')[1]});fr.readAsDataURL(file);return}
+ fr.onload=()=>{const img=new Image();const orig=()=>file.size<=3*1024*1024?ok({name:file.name,type:file.type,data:String(fr.result).split(',')[1]}):bad(new Error(`«${file.name}» pesa más de 3 MB.`));img.onerror=orig;img.onload=()=>{
+  try{const k=Math.min(1,1600/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+  const d=c.toDataURL('image/jpeg',.82);const data=d.split(',')[1];if(data.length*.75>3*1024*1024){bad(new Error(`«${file.name}» pesa demasiado.`));return}
+  ok({name:file.name.replace(/\.[^.]+$/,'')+'.jpg',type:'image/jpeg',data})}catch(e){orig()}};img.src=String(fr.result)};
+ fr.readAsDataURL(file)})}
+async function collectDocs(root){const docs={};for(const i of root.querySelectorAll('[data-doc]'))if(i.files&&i.files[0])docs[i.dataset.doc]=await readDoc(i.files[0]);return docs}
+async function openFile(id,box){box.innerHTML='<p class="mut small"><span class="spin"></span> Abriendo…</p>';
+ try{const r=await fetch('/api/team/file?id='+encodeURIComponent(id),{headers:{'x-team':team}});if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||'No se pudo abrir.');
+  const bl=await r.blob();const u=URL.createObjectURL(bl);
+  box.innerHTML=bl.type.startsWith('image/')?`<img src="${u}" alt="Documento" style="width:100%;border-radius:12px;margin-top:8px;background:#fff">`:`<a class="btn plain sm" href="${u}" target="_blank" rel="noopener" download="documento.pdf" style="margin-top:8px">${ic('doc')}Abrir PDF</a>`}
+ catch(e){box.innerHTML='';toast(e.message)}}
 /* ---------- vista equipo ---------- */
 function login(msg){
  show(`<div class="card hl" style="max-width:460px;margin:20px auto 0" id="lgc">
@@ -634,12 +655,13 @@ function openApp(id,stay){
  <p style="margin-top:12px">${pill(a.estado)}</p>
  <div class="info">${[['mail',a.correo],['phone',a.tel],['pin',a.provincia],['brief',a.ocupacion],...(a.modalidad?[['grad','Modalidad '+a.modalidad]]:[])].map(([i,v])=>`<div>${ic(i)}<span>${esc(v)}</span></div>`).join('')}</div>
  <h3>Por qué quiere el diplomado</h3><p>${esc(a.motivo)}</p>
- <h3>Documentos</h3><div class="docs">${Object.entries(docsOf(a)).map(([k,v])=>`<div class="ok">${ic('check')}<span><b>${esc(k)}</b><br><span class="mut tiny">${esc(v)}</span></span></div>`).join('')}${faltan(a).map(k=>`<div class="no">${ic('x')}<span><b>${esc(k)}</b><br><span class="tiny late">Falta · se le pidió automáticamente</span></span></div>`).join('')}${!Object.keys(docsOf(a)).length&&!faltan(a).length?'<p class="mut small">No subió documentos.</p>':''}</div>
+ <h3>Documentos</h3><div class="docs">${Object.entries(docsOf(a)).map(([k,v])=>`<div class="ok" style="flex-wrap:wrap">${ic('check')}<span class="sp"><b>${esc(k)}</b><br><span class="mut tiny">${esc(v)}</span></span>${a.files&&a.files[k]?`<button class="plain sm" data-file="${esc(a.files[k].id)}">Ver</button><div class="fbox" style="flex-basis:100%"></div>`:'<span class="tiny mut">sin archivo</span>'}</div>`).join('')}${faltan(a).map(k=>`<div class="no">${ic('x')}<span><b>${esc(k)}</b><br><span class="tiny late">Falta · se le pidió automáticamente</span></span></div>`).join('')}${!Object.keys(docsOf(a)).length&&!faltan(a).length?'<p class="mut small">No subió documentos.</p>':''}</div>
  ${waLink(a.tel,'x')?`<a class="btn wa" style="width:100%;margin-top:6px" href="${esc(waLink(a.tel,waMsg(a)))}" target="_blank" rel="noopener" id="wab">${ic('wa')}${faltan(a).length?'Pedir documentos por WhatsApp':'Escribirle por WhatsApp'}</a><p class="tiny mut" style="margin-top:6px">Se abre tu WhatsApp con el mensaje ya escrito; tú solo lo envías.</p>`:''}
  ${a.estado==='admitida'?`<div class="msg cy"><small>Moodle <span class="sim">simulado</span></small>Matriculado(a) en Moodle automáticamente al ser admitido(a).</div>`:''}
  ${next.length?`<div class="row" style="margin:18px 0">${next.map(([e,t,i])=>`<button data-e="${e}" class="${e==='noadmitida'?'ghost':e==='admitida'?'cy':''}" style="flex:1">${ic(i)}${t}</button>`).join('')}</div>`:''}
  <h3 style="margin-top:18px">Mensajes que recibió la persona</h3><p class="mut small">Los ve en su pantalla de «Mi solicitud». En el sistema real también le llegarían por correo o WhatsApp.</p>
  ${a.log.slice().reverse().map(m=>`<div class="msg"><small>${fdate(m.f)}</small>${esc(m.tx)}</div>`).join('')}`,stay);
+ $('sheetIn').querySelectorAll('[data-file]').forEach(b=>b.onclick=()=>openFile(b.dataset.file,b.nextElementSibling));
  $('sheetIn').querySelectorAll('[data-e]').forEach(b=>b.onclick=async()=>{b.disabled=true;b.innerHTML='<span class="spin"></span>Guardando…';const e=b.dataset.e;try{await setEstado(a,e);if(e==='admitida')burst();toast(e==='admitida'?'Admitido(a) y matriculado(a) en Moodle (simulado)':'Estado actualizado y mensaje enviado')}catch(x){toast('No se guardó: '+x.message)}openApp(a.id,true)});
 }
 function estudiantes(){

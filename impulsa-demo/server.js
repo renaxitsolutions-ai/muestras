@@ -26,9 +26,11 @@ async function makeStore() {
       async list(kind) { const r = await pool.query('SELECT data FROM itl_items WHERE kind=$1 ORDER BY updated DESC', [kind]); return r.rows.map(x => x.data); },
       async get(kind, id) { const r = await pool.query('SELECT data FROM itl_items WHERE kind=$1 AND id=$2', [kind, id]); return r.rows[0]?.data || null; },
       async put(kind, obj) { await pool.query('INSERT INTO itl_items(kind,id,data,updated) VALUES($1,$2,$3,now()) ON CONFLICT (kind,id) DO UPDATE SET data=EXCLUDED.data, updated=now()', [kind, obj.id, obj]); },
+      async del(kind, id) { await pool.query('DELETE FROM itl_items WHERE kind=$1 AND id=$2', [kind, id]); },
       async count() { const r = await pool.query('SELECT count(*)::int AS n FROM itl_items'); return r.rows[0].n; },
       async clear() { await pool.query('DELETE FROM itl_items'); },
-      async cleanup() { await pool.query("DELETE FROM itl_items WHERE (data->>'ejemplo')='true' OR (data->>'nombre') LIKE 'Prueba Interna%'"); }
+      async cleanup() { await pool.query("DELETE FROM itl_items WHERE (data->>'ejemplo')='true' OR (data->>'nombre') LIKE 'Prueba Interna%'"); },
+      async purge() { await pool.query("DELETE FROM itl_items WHERE kind='apps' AND (data->>'nombre') LIKE 'Prueba Interna%'"); await pool.query("DELETE FROM itl_items WHERE kind='files' AND (data->>'appId') NOT IN (SELECT id FROM itl_items WHERE kind='apps')"); }
     };
   }
   const m = new Map();
@@ -38,8 +40,10 @@ async function makeStore() {
     async list(kind) { return [...k(kind).values()].reverse(); },
     async get(kind, id) { return k(kind).get(id) || null; },
     async put(kind, obj) { k(kind).delete(obj.id); k(kind).set(obj.id, obj); },
+    async del(kind, id) { k(kind).delete(id); },
     async count() { let n = 0; for (const v of m.values()) n += v.size; return n; },
     async clear() { m.clear(); },
+    async purge() { const apps = k('apps'); for (const [id, o] of [...apps]) if (String(o.nombre || '').startsWith('Prueba Interna')) apps.delete(id); const f = k('files'); for (const [id, o] of [...f]) if (!apps.has(o.appId)) f.delete(id); },
     async cleanup() { for (const v of m.values()) for (const [id, o] of [...v]) if (o.ejemplo === true || String(o.nombre || '').startsWith('Prueba Interna')) v.delete(id); }
   };
 }
@@ -111,14 +115,35 @@ async function seed() {
 async function reqDocs() { const c = await store.get('config', 'docs'); return (c && Array.isArray(c.docs) ? c.docs : DEFAULT_DOCS).slice(0, 8); }
 function cleanDocs(raw) { const o = {}; if (raw && typeof raw === 'object' && !Array.isArray(raw)) for (const [k, v] of Object.entries(raw).slice(0, 10)) { const kk = clip(k, 60), vv = clip(v, 80); if (kk && vv) o[kk] = vv; } else if (Array.isArray(raw)) raw.slice(0, 5).forEach((v, i) => { const vv = clip(v, 80); if (vv) o['Documento ' + (i + 1)] = vv; }); return o; }
 
+/* ---------- archivos de la demo (solo los ve el equipo) ---------- */
+const FILE_MAX = 3 * 1024 * 1024; // 3 MB por archivo
+const FILE_TYPES = { 'application/pdf': b => b.slice(0, 4).toString() === '%PDF', 'image/jpeg': b => b[0] === 0xff && b[1] === 0xd8, 'image/png': b => b.slice(0, 4).toString('hex') === '89504e47', 'image/webp': b => b.slice(0, 4).toString() === 'RIFF' && b.slice(8, 12).toString() === 'WEBP' };
+// Guarda los archivos que vienen como { nombreDoc: { name, type, data(base64) } } y devuelve { nombreDoc: nombreArchivo }.
+async function saveFiles(a, raw) {
+  const out = {}; a._malos = 0; if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  a.files = a.files && typeof a.files === 'object' ? a.files : {};
+  for (const [k, v] of Object.entries(raw).slice(0, 10)) {
+    if (!v || typeof v !== 'object') continue;
+    const doc = clip(k, 60), name = clip(v.name, 80), type = clip(v.type, 40);
+    if (!doc || !name || !FILE_TYPES[type] || typeof v.data !== 'string') continue;
+    const buf = Buffer.from(v.data, 'base64');
+    if (!buf.length || buf.length > FILE_MAX || !FILE_TYPES[type](buf)) { a._malos++; continue; }
+    const f = { id: uid() + uid(), appId: a.id, doc, name, type, size: buf.length, data: buf.toString('base64'), fecha: iso(new Date()) };
+    await store.put('files', f);
+    a.files[doc] = { id: f.id, type, size: f.size };
+    out[doc] = name;
+  }
+  return out;
+}
+
 /* ---------- utilidades HTTP ---------- */
 const send = (res, code, obj) => { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(obj)); };
-const body = req => new Promise((ok, bad) => { let b = ''; req.on('data', c => { b += c; if (b.length > 100e3) { bad(new Error('grande')); req.destroy(); } }); req.on('end', () => { try { ok(b ? JSON.parse(b) : {}); } catch (e) { bad(e); } }); });
+const body = (req, max = 100e3) => new Promise((ok, bad) => { let b = ''; req.on('data', c => { b += c; if (b.length > max) { bad(new Error('grande')); req.destroy(); } }); req.on('end', () => { try { ok(b ? JSON.parse(b) : {}); } catch (e) { bad(e); } }); });
 const isTeam = req => TEAM_CODE && crypto.timingSafeEqual(crypto.createHash('sha256').update(String(req.headers['x-team'] || '')).digest(), crypto.createHash('sha256').update(TEAM_CODE).digest());
 const clip = (v, n) => String(v ?? '').trim().slice(0, n);
 const hits = new Map(); // límite sencillo de envíos por IP
 const limited = req => { const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress).split(',')[0]; const now = Date.now(); const h = (hits.get(ip) || []).filter(t => now - t < 3600e3); h.push(now); hits.set(ip, h); return h.length > 30; };
-const publicApp = a => ({ id: a.id, nombre: a.nombre, estado: a.estado, fecha: a.fecha, log: a.log, faltan: a.faltan || [] });
+const publicApp = a => ({ id: a.id, nombre: a.nombre, estado: a.estado, fecha: a.fecha, log: a.log, faltan: a.faltan || [], docs: a.docs && !Array.isArray(a.docs) ? a.docs : {} });
 
 async function handle(req, res) {
   const url = new URL(req.url, 'http://x');
@@ -139,9 +164,13 @@ async function handle(req, res) {
   // ----- público: postulantes -----
   if (req.method === 'POST' && p === '/api/public/apply') {
     if (limited(req)) return send(res, 429, { error: 'Demasiados envíos seguidos. Intenta en un rato.' });
-    const b = await body(req);
-    const a = { id: uid(), token: crypto.randomBytes(12).toString('hex'), nombre: clip(b.nombre, 80), correo: clip(b.correo, 100), tel: clip(b.tel, 30), provincia: clip(b.provincia, 40), ocupacion: clip(b.ocupacion, 80), modalidad: clip(b.modalidad, 40), motivo: clip(b.motivo, 1200), docs: cleanDocs(b.docs), estado: 'recibida', fecha: iso(new Date()), creado: new Date().toISOString(), visto: false, log: [] };
+    const b = await body(req, 9e6).catch(() => null);
+    if (!b) return send(res, 413, { error: 'Los archivos pesan demasiado. Cada uno puede pesar hasta 3 MB.' });
+    const a = { id: uid(), token: crypto.randomBytes(12).toString('hex'), nombre: clip(b.nombre, 80), correo: clip(b.correo, 100), tel: clip(b.tel, 30), provincia: clip(b.provincia, 40), ocupacion: clip(b.ocupacion, 80), modalidad: clip(b.modalidad, 40), motivo: clip(b.motivo, 1200), docs: {}, estado: 'recibida', fecha: iso(new Date()), creado: new Date().toISOString(), visto: false, log: [] };
     if (!a.nombre || !a.correo || !a.tel || !a.ocupacion || !a.motivo) return send(res, 400, { error: 'Faltan datos.' });
+    const strs = {}; if (b.docs && typeof b.docs === 'object' && !Array.isArray(b.docs)) for (const [k, v] of Object.entries(b.docs)) if (typeof v === 'string') strs[k] = v;
+    a.docs = Object.assign(cleanDocs(strs), await saveFiles(a, b.docs));
+    delete a._malos;
     a.log.push({ f: a.fecha, tx: MSG.recibida(a) });
     a.faltan = (await reqDocs()).filter(d => !a.docs[d]);
     if (a.faltan.length) a.log.push({ f: a.fecha, tx: MSG.faltan(a, a.faltan) });
@@ -149,13 +178,25 @@ async function handle(req, res) {
     return send(res, 200, { id: a.id, token: a.token });
   }
   if (p === '/api/public/me' || p === '/api/public/letter' || p === '/api/public/docs') {
-    const b = req.method === 'POST' ? await body(req) : Object.fromEntries(url.searchParams);
+    const b = req.method === 'POST' ? await body(req, p === '/api/public/docs' ? 9e6 : 100e3).catch(() => null) : Object.fromEntries(url.searchParams);
+    if (!b) return send(res, 413, { error: 'Los archivos pesan demasiado. Cada uno puede pesar hasta 3 MB.' });
     const a = await store.get('apps', clip(b.id, 40));
     if (!a || !b.token || a.token !== b.token) return send(res, 404, { error: 'No encontramos esa postulación.' });
-    if (p === '/api/public/docs' && req.method === 'POST') {
+    if (p === '/api/public/docs' && req.method === 'POST' && b.borrar) {
+      // El postulante quita uno de sus propios documentos (la postulación ya se comprobó con su token).
+      const doc = clip(b.borrar, 60);
+      if (!a.docs || Array.isArray(a.docs) || !(doc in a.docs)) return send(res, 400, { error: 'Ese documento ya no está.' });
+      delete a.docs[doc];
+      if (a.files && a.files[doc]) { await store.del('files', a.files[doc].id); delete a.files[doc]; }
+      a.faltan = (await reqDocs()).filter(d => !a.docs[d]);
+      a.log.push({ f: iso(new Date()), tx: `Quitaste «${doc}». Puedes subirlo de nuevo cuando quieras.` });
+      await store.put('apps', a);
+    } else if (p === '/api/public/docs' && req.method === 'POST') {
       if (limited(req)) return send(res, 429, { error: 'Demasiados envíos seguidos.' });
-      const nuevos = cleanDocs(b.docs);
-      if (!Object.keys(nuevos).length) return send(res, 400, { error: 'Elige al menos un archivo.' });
+      const strs = {}; if (b.docs && typeof b.docs === 'object' && !Array.isArray(b.docs)) for (const [k, v] of Object.entries(b.docs)) if (typeof v === 'string') strs[k] = v;
+      const nuevos = Object.assign(cleanDocs(strs), await saveFiles(a, b.docs));
+      const malos = a._malos; delete a._malos;
+      if (!Object.keys(nuevos).length) return send(res, 400, { error: malos ? 'Ese archivo no es un PDF ni una foto válida, o pesa más de 3 MB.' : 'Elige al menos un archivo.' });
       a.docs = Object.assign(a.docs && !Array.isArray(a.docs) ? a.docs : {}, nuevos);
       const antes = (a.faltan || []).length;
       a.faltan = (await reqDocs()).filter(d => !a.docs[d]);
@@ -183,6 +224,13 @@ async function handle(req, res) {
       out.apps = out.apps.map(({ token, ...a }) => a);
       return send(res, 200, out);
     }
+    if (req.method === 'GET' && p === '/api/team/file') {
+      const f = await store.get('files', clip(url.searchParams.get('id'), 40));
+      if (!f) return send(res, 404, { error: 'No encontramos ese archivo.' });
+      const buf = Buffer.from(f.data, 'base64');
+      res.writeHead(200, { 'content-type': f.type, 'content-length': buf.length, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; sandbox", 'content-disposition': `inline; filename="${encodeURIComponent(f.name)}"` });
+      return res.end(buf);
+    }
     if (req.method === 'POST' && p === '/api/team/reset') {
       await store.clear(); await seed();
       return send(res, 200, { ok: true });
@@ -191,7 +239,7 @@ async function handle(req, res) {
     if (req.method === 'PUT' && m) {
       const o = await body(req);
       if (!o || typeof o.id !== 'string' || o.id.length > 40) return send(res, 400, { error: 'Dato inválido.' });
-      if (m[1] === 'apps') { const old = await store.get('apps', o.id); if (old) o.token = old.token; }
+      if (m[1] === 'apps') { const old = await store.get('apps', o.id); if (old) { o.token = old.token; o.files = old.files; } }
       await store.put(m[1], o);
       return send(res, 200, { ok: true });
     }
@@ -204,6 +252,7 @@ async function handle(req, res) {
   const sv = await store.get('config', 'seed');
   if (await store.count() === 0) await seed();
   else if (!sv || sv.version !== SEED_VERSION) { await store.cleanup(); await seed(); }
+  await store.purge(); // borra las pruebas internas y los archivos sin postulación
   if (!(await store.get('config', 'docs'))) await store.put('config', { id: 'docs', ejemplo: true, docs: DEFAULT_DOCS });
   http.createServer((req, res) => handle(req, res).catch(e => { console.error(e); send(res, 500, { error: 'Error del servidor.' }); })).listen(PORT, () => console.log(`Demo lista en el puerto ${PORT} (guardado: ${store.mode})`));
 })();
