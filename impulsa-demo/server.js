@@ -6,10 +6,12 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const QR = require('qrcode');
+const makeMail = require('./mail');
+let mail;
 
 const PORT = process.env.PORT || 3000;
 const TEAM_CODE = process.env.TEAM_CODE || '';
-const KINDS = ['apps', 'st', 'letters', 'contacts', 'tasks', 'config'];
+const KINDS = ['apps', 'st', 'letters', 'contacts', 'tasks', 'config', 'mails'];
 const DEFAULT_DOCS = ['Carta de motivación', 'Certificado de estudios'];
 const PAGE = fs.readFileSync(path.join(__dirname, 'public', 'index.html'));
 const LOGOS = Object.fromEntries(['logo', 'logo-claro', 'logo-simbolo', 'logo-marca'].map(n => ['/' + n + '.png', fs.readFileSync(path.join(__dirname, 'public', n + '.png'))]));
@@ -136,6 +138,19 @@ async function saveFiles(a, raw) {
   return out;
 }
 
+// Correos de ejemplo (dominio @ejemplo.com, que nunca recibe correo) y un recordatorio de donación de ejemplo.
+// No toca postulaciones, estudiantes ni contactos reales.
+async function mailSeed() {
+  if (await store.get('config', 'mailseed')) return;
+  const sin = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z ]/g, '').trim().split(/\s+/);
+  for (const s of await store.list('st')) if (s.ejemplo && !s.correo) { const w = sin(s.nombre).filter(x => !['de', 'la', 'del'].includes(x)); s.correo = `${w[0]}.${w[Math.max(1, w.length - 2)] || ''}@ejemplo.com`; await store.put('st', s); }
+  const contacts = await store.list('contacts');
+  for (const c of contacts) if (c.ejemplo && !c.correo && c.tipo !== 'Estudiante') { c.correo = `${sin(c.nombre).filter(x => !['ing', 'lic', 'ejemplo', 'de', 'del', 'la', 'el', 'por'].includes(x)).slice(0, 2).join('.')}@ejemplo.com`; await store.put('contacts', c); }
+  const coop = contacts.find(c => c.ejemplo && /Cooperativa Unidos/.test(c.nombre));
+  if (coop && !(await store.list('tasks')).some(t => t.recordar && t.cid === coop.id)) await store.put('tasks', { id: uid(), ejemplo: true, cid: coop.id, tx: 'Aporte para las becas del trimestre', recordar: true, recordatorio: 'su aporte para las becas del primer trimestre de 2027', vence: ahead(2), done: false });
+  await store.put('config', { id: 'mailseed', v: 1 });
+}
+
 /* ---------- utilidades HTTP ---------- */
 const send = (res, code, obj) => { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(obj)); };
 const body = (req, max = 100e3) => new Promise((ok, bad) => { let b = ''; req.on('data', c => { b += c; if (b.length > max) { bad(new Error('grande')); req.destroy(); } }); req.on('end', () => { try { ok(b ? JSON.parse(b) : {}); } catch (e) { bad(e); } }); });
@@ -175,6 +190,7 @@ async function handle(req, res) {
     a.faltan = (await reqDocs()).filter(d => !a.docs[d]);
     if (a.faltan.length) a.log.push({ f: a.fecha, tx: MSG.faltan(a, a.faltan) });
     await store.put('apps', a);
+    mail.postulacion(a, a.log).catch(e => console.error('correo', e));
     return send(res, 200, { id: a.id, token: a.token });
   }
   if (p === '/api/public/me' || p === '/api/public/letter' || p === '/api/public/docs') {
@@ -182,6 +198,7 @@ async function handle(req, res) {
     if (!b) return send(res, 413, { error: 'Los archivos pesan demasiado. Cada uno puede pesar hasta 3 MB.' });
     const a = await store.get('apps', clip(b.id, 40));
     if (!a || !b.token || a.token !== b.token) return send(res, 404, { error: 'No encontramos esa postulación.' });
+    const logAntes = (a.log || []).length;
     if (p === '/api/public/docs' && req.method === 'POST' && b.borrar) {
       // El postulante quita uno de sus propios documentos (la postulación ya se comprobó con su token).
       const doc = clip(b.borrar, 60);
@@ -205,6 +222,7 @@ async function handle(req, res) {
       else if (a.faltan.length) a.log.push({ f: iso(new Date()), tx: MSG.faltan(a, a.faltan) });
       await store.put('apps', a);
     }
+    if ((a.log || []).length > logAntes) mail.postulacion(a, a.log.slice(logAntes)).catch(e => console.error('correo', e));
     const st = (await store.list('st')).find(s => s.appId === a.id) || null;
     if (p === '/api/public/letter' && req.method === 'POST') {
       if (!st) return send(res, 400, { error: 'Solo los estudiantes admitidos pueden pedir cartas.' });
@@ -222,6 +240,8 @@ async function handle(req, res) {
       const out = { guardado: store.mode, ahora: new Date().toISOString() };
       for (const k of KINDS) out[k] = await store.list(k);
       out.apps = out.apps.map(({ token, ...a }) => a);
+      out.mails = out.mails.slice(0, 200);
+      out.mailCfg = await mail.cfg(); out.mailInfo = mail.info();
       return send(res, 200, out);
     }
     if (req.method === 'GET' && p === '/api/team/file') {
@@ -232,16 +252,33 @@ async function handle(req, res) {
       return res.end(buf);
     }
     if (req.method === 'POST' && p === '/api/team/reset') {
-      await store.clear(); await seed();
+      await store.clear(); await seed(); await mailSeed();
       return send(res, 200, { ok: true });
+    }
+    if (req.method === 'POST' && p === '/api/team/mail/check') {
+      await mail.revisarTodo();
+      return send(res, 200, { ok: true, mails: (await store.list('mails')).slice(0, 200) });
+    }
+    if (req.method === 'POST' && p === '/api/team/mail/test') {
+      const c = await mail.cfg();
+      if (!mail.okMail(c.prueba)) return send(res, 400, { error: 'Primero guarda un correo de prueba.' });
+      const m = await mail.enviar({ tipo: 'prueba', para: c.prueba, nombre: '', asunto: 'Correo de prueba de la demo', texto: 'Si lees esto, los correos automáticos de la demo ya salen de verdad.\n\nEste mensaje solo llega al correo de prueba que guardaste en el panel.' });
+      return send(res, 200, { ok: true, mail: m });
     }
     const m = p.match(/^\/api\/team\/(apps|st|letters|contacts|tasks|config)$/);
     if (req.method === 'PUT' && m) {
-      const o = await body(req);
+      let o = await body(req);
       if (!o || typeof o.id !== 'string' || o.id.length > 40) return send(res, 400, { error: 'Dato inválido.' });
-      if (m[1] === 'apps') { const old = await store.get('apps', o.id); if (old) { o.token = old.token; o.files = old.files; } }
+      const old = await store.get(m[1], o.id);
+      if (m[1] === 'apps' && old) { o.token = old.token; o.files = old.files; }
+      if (m[1] === 'config' && o.id === 'mail') o = mail.limpiarCfg(o, old);
+      if (['contacts', 'st'].includes(m[1]) && typeof o.correo === 'string') o.correo = clip(o.correo, 120);
       await store.put(m[1], o);
-      return send(res, 200, { ok: true });
+      if (m[1] === 'apps' && Array.isArray(o.log)) { const n = (old && Array.isArray(old.log)) ? old.log.length : o.log.length; if (o.log.length > n) await mail.postulacion(o, o.log.slice(n)).catch(e => console.error('correo', e)); }
+      if (m[1] === 'st') await mail.revisarEstudiante(o).catch(e => console.error('correo', e));
+      if (m[1] === 'tasks' || m[1] === 'contacts') await mail.revisarTareas().catch(e => console.error('correo', e));
+      if (m[1] === 'config' && o.id === 'mail') mail.revisarTodo().catch(e => console.error('correo', e));
+      return send(res, 200, { ok: true, mails: (await store.list('mails')).slice(0, 200) });
     }
   }
   send(res, 404, { error: 'No existe.' });
@@ -253,6 +290,10 @@ async function handle(req, res) {
   if (await store.count() === 0) await seed();
   else if (!sv || sv.version !== SEED_VERSION) { await store.cleanup(); await seed(); }
   await store.purge(); // borra las pruebas internas y los archivos sin postulación
+  await mailSeed();
   if (!(await store.get('config', 'docs'))) await store.put('config', { id: 'docs', ejemplo: true, docs: DEFAULT_DOCS });
-  http.createServer((req, res) => handle(req, res).catch(e => { console.error(e); send(res, 500, { error: 'Error del servidor.' }); })).listen(PORT, () => console.log(`Demo lista en el puerto ${PORT} (guardado: ${store.mode})`));
+  mail = makeMail({ store, uid, iso });
+  http.createServer((req, res) => handle(req, res).catch(e => { console.error(e); send(res, 500, { error: 'Error del servidor.' }); })).listen(PORT, () => console.log(`Demo lista en el puerto ${PORT} (guardado: ${store.mode}, correo: ${mail.info().conectado ? 'conectado' : 'simulado'})`));
+  setTimeout(() => mail.revisarTodo().catch(e => console.error('correo', e)), 15e3);
+  setInterval(() => mail.revisarTodo().catch(e => console.error('correo', e)), 30 * 60e3);
 })();

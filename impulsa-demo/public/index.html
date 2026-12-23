@@ -61,6 +61,8 @@ nav.tabs{position:sticky;top:calc(63px + env(safe-area-inset-top));z-index:25;pa
  .tabsin{width:auto;margin:0;justify-content:space-around;border-radius:22px;background:rgba(14,18,48,.9);box-shadow:0 -10px 40px -10px rgba(0,0,0,.6)}
  .tabsin a{flex:1;flex-direction:column;gap:3px;padding:8px 2px;font-size:11px;min-height:56px;justify-content:center;text-align:center;line-height:1.1}
  .tabsin a span:not(.badge){max-width:76px}
+ .tabsin{overflow-x:auto;scrollbar-width:none}.tabsin::-webkit-scrollbar{display:none}
+ .tabsin a{flex:1 0 auto;min-width:58px;padding:8px 6px}
  .tabsin a svg{width:22px;height:22px}
  .tabsin .badge{position:absolute;top:4px;right:calc(50% - 24px);min-width:18px;height:18px;font-size:10.5px}
  .tind{border-radius:16px}
@@ -227,6 +229,9 @@ tbody tr{transition:background .2s}tbody tr[data-l]:hover{background:rgba(143,11
 .task input:checked{background:linear-gradient(140deg,var(--cy),var(--cy2));border-color:transparent}
 .task input:checked::after{content:"";width:6px;height:11px;border:solid #032421;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
 .late{color:var(--amb)}
+.chk{display:flex;gap:10px;align-items:center;font-weight:400;margin:10px 0;color:var(--ink);cursor:pointer}.chk input{width:20px;height:20px;flex:none;padding:0;accent-color:var(--pur)}
+.mlog{border-top:1px solid var(--line);padding:12px 0}.mlog:first-child{border-top:0}.mlog summary{cursor:pointer;list-style:none;display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}.mlog summary::-webkit-details-marker{display:none}.mlog pre{white-space:pre-wrap;font:14px/1.5 Inter,sans-serif;background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0 0;color:var(--ink)}
+.grid3f{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 12px}@media(max-width:620px){.grid3f{grid-template-columns:minmax(0,1fr)}}
 
 .toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));z-index:80;display:flex;gap:10px;align-items:center;max-width:min(92vw,460px);padding:12px 16px 12px 12px;border-radius:16px;font-size:14.5px;font-weight:500;color:var(--ink);background:rgba(20,25,62,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line2);box-shadow:0 20px 50px -15px rgba(0,0,0,.8);transform:translate(-50%,30px) scale(.95);opacity:0;pointer-events:none;transition:transform .5s var(--spring),opacity .3s}
 .toast.on{transform:translate(-50%,0);opacity:1}
@@ -290,7 +295,7 @@ a.kpi:hover{transform:translateY(-2px);border-color:rgba(143,116,255,.45)}
 </header>
 <nav class="tabs" aria-label="Secciones"><div class="tabsin" id="tabsin"><span class="tind" id="tind"></span><span id="tabs" style="display:contents"></span></div></nav>
 <main><div class="wrap"><div id="view" class="view"></div></div></main>
-<footer><div class="wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>Demo de prueba. Lo que envíes le llega al equipo de la fundación; los registros marcados «ejemplo» son inventados. Moodle y los avisos por correo o WhatsApp están simulados: en el sistema real se conectarían a lo que la fundación ya usa.</span></div></footer>
+<footer><div class="wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>Demo de prueba. Lo que envíes le llega al equipo de la fundación; los registros marcados «ejemplo» son inventados. Moodle y WhatsApp están simulados. Los correos automáticos funcionan en modo prueba: no le llegan a estudiantes ni contactos reales hasta que la fundación lo active.</span></div></footer>
 
 <div class="sheet" id="sheet" hidden><div id="sheetIn" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></i><span id="toastT"></span></div>
@@ -384,7 +389,7 @@ async function api(path,opt={}){
  return j;
 }
 async function loadTeam(){S=await api('/api/team/state');return S}
-async function put(kind,obj){await api('/api/team/'+kind,{method:'PUT',body:JSON.stringify(obj)})}
+async function put(kind,obj){const j=await api('/api/team/'+kind,{method:'PUT',body:JSON.stringify(obj)});if(S&&j&&Array.isArray(j.mails))S.mails=j.mails;return j}
 
 const $=id=>document.getElementById(id);
 const V=$('view');
@@ -406,11 +411,11 @@ function afterPaint(root){
 }
 
 const STU=['inicio','postular','mi-estado'];
-const TEAM=['hoy','postulaciones','estudiantes','reportes','crm'];
-const TAB={inicio:'Inicio',postular:'Postularme','mi-estado':'Mi solicitud',hoy:'Hoy',postulaciones:'Postulaciones',estudiantes:'Estudiantes',reportes:'Reportes',crm:'Contactos (CRM)'};
-const TABI={inicio:'home',postular:'form','mi-estado':'track',hoy:'sun',postulaciones:'inbox',estudiantes:'grad',reportes:'chart',crm:'users'};
+const TEAM=['hoy','postulaciones','estudiantes','reportes','crm','correos'];
+const TAB={inicio:'Inicio',postular:'Postularme','mi-estado':'Mi solicitud',hoy:'Hoy',postulaciones:'Postulaciones',estudiantes:'Estudiantes',reportes:'Reportes',crm:'Contactos (CRM)',correos:'Correos'};
+const TABI={inicio:'home',postular:'form','mi-estado':'track',hoy:'sun',postulaciones:'inbox',estudiantes:'grad',reportes:'chart',crm:'users',correos:'mail'};
 const route=()=>{const h=location.hash.slice(1);return TAB[h]?h:'inicio'};
-function moveInd(){const a=document.querySelector('#tabs a.on'),i=$('tind');if(!a||!i)return;i.style.width=a.offsetWidth+'px';i.style.transform=`translateX(${a.offsetLeft}px)`}
+function moveInd(){const a=document.querySelector('#tabs a.on'),i=$('tind');if(!a||!i)return;i.style.width=a.offsetWidth+'px';i.style.transform=`translateX(${a.offsetLeft}px)`;const p=a.parentElement;if(p&&p.scrollWidth>p.clientWidth&&(a.offsetLeft<p.scrollLeft||a.offsetLeft+a.offsetWidth>p.scrollLeft+p.clientWidth))p.scrollLeft=a.offsetLeft-12}
 addEventListener('resize',moveInd);
 
 async function render(){
@@ -423,7 +428,7 @@ async function render(){
   if(!team)return login();
   if(!S){loading('Cargando el panel… Si la demo estuvo dormida, la primera vez puede tardar hasta un minuto.');try{await loadTeam()}catch(e){if(e.status===401){team=null;LS.del('itl-team');return login('Ese código no es correcto.')}show(`<div class="card">${empty('refresh',esc(e.message))}<div class="row" style="justify-content:center"><button id="rt">${ic('refresh')}Intentar de nuevo</button></div></div>`);$('rt').onclick=render;return}return render()}
  }
- ({inicio,postular,'mi-estado':miEstado,hoy,postulaciones,estudiantes,reportes,crm})[r]();
+ ({inicio,postular,'mi-estado':miEstado,hoy,postulaciones,estudiantes,reportes,crm,correos})[r]();
 }
 
 /* ---------- vista postulante ---------- */
@@ -518,7 +523,7 @@ async function miEstado(){
  ${Object.keys(a.docs||{}).length?`<div class="card" style="--i:1;margin-top:20px"><h3 style="display:flex;gap:8px;align-items:center">${ic('doc',20)}Tus documentos</h3><p class="small mut">Si enviaste algo por error, quítalo con la X y vuelve a subirlo.</p><div class="docs">${Object.entries(a.docs).map(([k,v])=>`<div class="ok">${ic('check')}<span class="sp"><b>${esc(k)}</b><br><span class="mut tiny">${esc(v)}</span></span><button class="plain sm" data-del="${esc(k)}" aria-label="Quitar ${esc(k)}" title="Quitar">${ic('x')}</button></div>`).join('')}</div></div>`:''}
  ${faltan(a).length?`<div class="card" style="--i:1;margin-top:20px;border-color:rgba(246,183,92,.35)"><h3 style="display:flex;gap:8px;align-items:center"><span class="late">${ic('doc',20)}</span>Te faltan documentos</h3><p class="small mut">Súbelos aquí para completar tu postulación. Sube un PDF o una foto de hasta 3 MB. Solo el equipo de la fundación puede verlos.</p>${faltan(a).map((n,i)=>`<label for="fd${i}">${esc(n)}</label><input id="fd${i}" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" data-doc="${esc(n)}">`).join('')}<p id="fderr" class="err" hidden></p><div style="margin-top:14px"><button id="fdsend">${ic('send')}Enviar documentos</button></div></div>`:''}
  <div style="--i:1;margin-top:24px"><h3>Mensajes que te llegaron</h3>
- <p class="mut small">En el sistema real también te llegarían por correo o WhatsApp. En esta demo se muestran aquí.</p>
+ <p class="mut small">Cuando la fundación active los correos, estos mensajes también te llegarán a tu correo.</p>
  ${a.log.slice().reverse().map((m,i)=>`<div class="msg ${i===0&&a.estado==='admitida'?'cy':''}"><small>${ic('spark',12)} Impulsa tu Liderazgo RD · ${fdate(m.f)}</small>${esc(m.tx)}</div>`).join('')}</div>
  ${s?`<div class="card" style="--i:2;margin-top:24px"><div class="row"><span class="ico cy">${ic('grad')}</span><div class="sp"><h3 style="margin:0">Tu ficha de estudiante</h3><p class="small mut" style="margin:0">Matriculado(a) en Moodle <span class="sim">simulado</span> · ${esc(s.cohorte)}</p></div></div>
    <p class="small mut" style="margin-top:12px">Tus notas y asistencia aparecerán aquí cuando empiecen las clases.</p>
@@ -659,7 +664,7 @@ function openApp(id,stay){
  ${waLink(a.tel,'x')?`<a class="btn wa" style="width:100%;margin-top:6px" href="${esc(waLink(a.tel,waMsg(a)))}" target="_blank" rel="noopener" id="wab">${ic('wa')}${faltan(a).length?'Pedir documentos por WhatsApp':'Escribirle por WhatsApp'}</a><p class="tiny mut" style="margin-top:6px">Se abre tu WhatsApp con el mensaje ya escrito; tú solo lo envías.</p>`:''}
  ${a.estado==='admitida'?`<div class="msg cy"><small>Moodle <span class="sim">simulado</span></small>Matriculado(a) en Moodle automáticamente al ser admitido(a).</div>`:''}
  ${next.length?`<div class="row" style="margin:18px 0">${next.map(([e,t,i])=>`<button data-e="${e}" class="${e==='noadmitida'?'ghost':e==='admitida'?'cy':''}" style="flex:1">${ic(i)}${t}</button>`).join('')}</div>`:''}
- <h3 style="margin-top:18px">Mensajes que recibió la persona</h3><p class="mut small">Los ve en su pantalla de «Mi solicitud». En el sistema real también le llegarían por correo o WhatsApp.</p>
+ <h3 style="margin-top:18px">Mensajes que recibió la persona</h3><p class="mut small">Los ve en su pantalla de «Mi solicitud», y cada uno sale también por correo (mira la pestaña «Correos»).</p>
  ${a.log.slice().reverse().map(m=>`<div class="msg"><small>${fdate(m.f)}</small>${esc(m.tx)}</div>`).join('')}`,stay);
  $('sheetIn').querySelectorAll('[data-file]').forEach(b=>b.onclick=()=>openFile(b.dataset.file,b.nextElementSibling));
  $('sheetIn').querySelectorAll('[data-e]').forEach(b=>b.onclick=async()=>{b.disabled=true;b.innerHTML='<span class="spin"></span>Guardando…';const e=b.dataset.e;try{await setEstado(a,e);if(e==='admitida')burst();toast(e==='admitida'?'Admitido(a) y matriculado(a) en Moodle (simulado)':'Estado actualizado y mensaje enviado')}catch(x){toast('No se guardó: '+x.message)}openApp(a.id,true)});
@@ -684,7 +689,15 @@ function openStudent(id){
  <div class="kpis">${kpi(p,'Promedio','c1')}${kpi(s.asistencia,'Asistencia','c3','%')}<div class="kpi c2"><b>${s.notas.filter(n=>n.nota).length}/${s.notas.length}</b>Cursos completados</div><div class="kpi c4"><b style="font-size:22px">${esc(s.participacion)}</b>Participación</div></div>
  ${s.proyecto?`<p class="small"><span class="pill s-recibida">Proyecto final: ${esc(s.proyecto)}</span></p>`:''}
  <div class="card" style="padding:8px 16px">${s.notas.map(n=>`<div class="bar"><span>${esc(n.curso)}</span><span class="tr"><i data-w="${n.nota||0}" class="${n.nota&&n.nota<75?'lo':''}"></i></span><b>${n.nota??'<span class="mut tiny">En curso</span>'}</b></div>`).join('')}</div>
- <div class="row" style="margin-top:16px"><button id="mk">${ic('pen')}Preparar carta de recomendación</button><button class="ghost" id="rep">${ic('copy')}Copiar reporte del estudiante</button></div>`);
+ <div class="row" style="margin-top:16px"><button id="mk">${ic('pen')}Preparar carta de recomendación</button><button class="ghost" id="rep">${ic('copy')}Copiar reporte del estudiante</button></div>
+ <h3 style="margin-top:22px">Correo del estudiante</h3>
+ <div class="row"><input id="sm" type="email" style="flex:1" maxlength="120" value="${esc(s.correo||appMail(s))}" placeholder="correo@ejemplo.com" aria-label="Correo del estudiante"><button class="plain" id="smg">${ic('check')}Guardar</button></div>
+ <h3 style="margin-top:22px">Probar un aviso</h3>
+ <p class="mut small">Cambia una nota o la asistencia como si llegara de Moodle. Si queda por debajo del mínimo (nota ${mailCfg().nota}, asistencia ${mailCfg().asistencia}%), el sistema le escribe al estudiante. En modo prueba el correo solo va al correo de prueba.</p>
+ <div class="grid3f">${s.notas.map((n,i)=>`<div><label for="sn${i}">${esc(n.curso)}</label><input id="sn${i}" type="number" min="0" max="100" inputmode="numeric" value="${n.nota??''}"></div>`).join('')}<div><label for="sa">Asistencia (%)</label><input id="sa" type="number" min="0" max="100" inputmode="numeric" value="${s.asistencia}"></div></div>
+ <div style="margin-top:14px"><button class="ghost" id="sgv">${ic('refresh')}Guardar y revisar avisos</button></div>`);
+ $('smg').onclick=async()=>{const v=$('sm').value.trim();if(v&&!okMail(v)){toast('Ese correo no se ve bien.');$('sm').focus();return}s.correo=v;await save('st',s,'Correo guardado');openStudent(id)};
+ $('sgv').onclick=async()=>{const b=$('sgv');const num=x=>{const n=parseInt(x,10);return isNaN(n)?null:Math.min(100,Math.max(0,n))};s.notas.forEach((n,i)=>{n.nota=num($('sn'+i).value)});s.asistencia=num($('sa').value)??0;s.sync=iso(TODAY());b.disabled=true;b.innerHTML='<span class="spin"></span>Revisando…';const antes=(S.mails||[]).length?S.mails[0].id:'';await save('st',s);const nuevos=(S.mails||[]).findIndex(m=>m.id===antes);const n=antes?nuevos:(S.mails||[]).length;toast(n>0?`${n} aviso${n>1?'s':''} nuevo${n>1?'s':''} en «Correos»`:'Guardado. No hizo falta ningún aviso.');openStudent(id)};
  $('mk').onclick=async()=>{const l={id:uid(),sid:s.id,pidio:'',firmo:'',fecha:iso(TODAY()),estado:'borrador',entrega:'',texto:''};l.texto=letterText(s,'','');S.letters.unshift(l);await save('letters',l);openLetter(l.id)};
  $('rep').onclick=()=>copy(`Reporte de ${s.nombre} (${s.cohorte})\nPromedio: ${p||'sin notas'}\nAsistencia: ${s.asistencia}%\nParticipación: ${s.participacion}\n`+s.notas.map(n=>`- ${n.curso}: ${n.nota??'en curso'}`).join('\n'));
 }
@@ -737,7 +750,7 @@ function crm(){
  <div><div class="chips">${tipos.map(t=>`<button data-t="${t}" class="${ui.cfil===t?'on':''}">${t}</button>`).join('')}</div>
   <div class="list st">${list.map((c,i)=>`<button class="item" data-c="${esc(c.id)}" style="--i:${Math.min(i,10)}">${av(c.nombre)}<span class="t"><b>${esc(c.nombre)}${ej(c)}</b><span class="mut small">${esc(c.tipo)} · ${esc(c.nota)}</span></span><span style="color:var(--dim)">${ic(TIPO_IC[c.tipo]||'users',18)}</span></button>`).join('')||empty('users','No hay contactos de este tipo.')}</div></div>
  <div class="card"><h3>Tareas y recordatorios</h3>
-  ${open.map(t=>{const c=S.contacts.find(x=>x.id===t.cid);const late=t.vence<today;return`<div class="task"><input type="checkbox" id="t${esc(t.id)}" data-k="${esc(t.id)}" aria-label="Completar"><label for="t${esc(t.id)}" class="tx" style="margin:0;font-weight:400;cursor:pointer"><b>${esc(t.tx)}</b><br><span class="small ${late?'late':'mut'}">${esc(c?.nombre||'')} · ${late?'venció':'vence'} ${fdate(t.vence)}</span></label></div>`}).join('')||empty('check','No hay tareas pendientes.')}
+  ${open.map(t=>{const c=S.contacts.find(x=>x.id===t.cid);const late=t.vence<today;return`<div class="task"><input type="checkbox" id="t${esc(t.id)}" data-k="${esc(t.id)}" aria-label="Completar"><label for="t${esc(t.id)}" class="tx" style="margin:0;font-weight:400;cursor:pointer"><b>${esc(t.tx)}</b>${t.recordar?` <span class="sim">${ic('mail',11)} por correo</span>`:''}<br><span class="small ${late?'late':'mut'}">${esc(c?.nombre||'')} · ${late?'venció':'vence'} ${fdate(t.vence)}</span></label></div>`}).join('')||empty('check','No hay tareas pendientes.')}
   ${S.tasks.filter(t=>t.done).length?`<p class="small mut" style="margin-top:12px">${S.tasks.filter(t=>t.done).length} tarea(s) completada(s).</p>`:''}
  </div></div>`);
  V.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{ui.cfil=b.dataset.t;render()});
@@ -754,13 +767,58 @@ function crm(){
 function openContact(id,stay){
  const c=S.contacts.find(x=>x.id===id);const ts=S.tasks.filter(t=>t.cid===id);
  sheet(`<div class="row">${av(c.nombre)}<div class="sp"><h2 style="margin:0">${esc(c.nombre)}${ej(c)}</h2><p class="mut small" style="margin:0">${esc(c.tipo)} · ${esc(c.nota)}</p></div></div>
+ <label for="cm">Correo</label><div class="row"><input id="cm" type="email" style="flex:1" maxlength="120" value="${esc(c.correo||'')}" placeholder="correo@ejemplo.com"><button class="plain" id="cmg">${ic('check')}Guardar</button></div>
  <h3 style="margin-top:18px">Historial</h3>${c.hist.slice().reverse().map(h=>`<div class="msg"><small>${fdate(h.f)}</small>${esc(h.tx)}</div>`).join('')}
  <label for="hn">Anotar algo (llamada, reunión, correo)</label><div class="row"><input id="hn" style="flex:1" maxlength="300"><button id="ha">${ic('plus')}Anotar</button></div>
- <h3 style="margin-top:20px">Tareas</h3>${ts.map(t=>`<p class="small">${t.done?'Hecha · ':''}${esc(t.tx)} · ${fdate(t.vence)}</p>`).join('')||'<p class="mut small">Sin tareas.</p>'}
- <div class="grid2" style="gap:0 12px"><div><label for="tn">Nueva tarea o recordatorio</label><input id="tn" placeholder="Ej.: enviar informe de becas" maxlength="200"></div><div><label for="tv">Fecha</label><input id="tv" type="date" value="${ahead(3)}"></div></div>
+ <h3 style="margin-top:20px">Tareas</h3>${ts.map(t=>`<p class="small">${t.done?'Hecha · ':''}${esc(t.tx)} · ${fdate(t.vence)}${t.recordar?` · <span class="sim">${ic('mail',11)} recordatorio por correo</span>`:''}</p>`).join('')||'<p class="mut small">Sin tareas.</p>'}
+ <div class="grid2" style="gap:0 12px"><div><label for="tn">Nueva tarea o recordatorio</label><input id="tn" placeholder="Ej.: aporte para las becas del trimestre" maxlength="200"></div><div><label for="tv">Fecha</label><input id="tv" type="date" value="${ahead(3)}"></div></div>
+ <label class="chk"><input type="checkbox" id="trc"${c.tipo==='Donante'&&okMail(c.correo)?' checked':''}> Enviarle un recordatorio por correo a este contacto</label>
+ <div id="trw"${c.tipo==='Donante'&&okMail(c.correo)?'':' hidden'}><label for="trt">Qué le recordamos <span>(lo lee el contacto)</span></label><input id="trt" maxlength="200" placeholder="Ej.: su aporte para las becas del trimestre"><p class="tiny mut" style="margin-top:6px">Le llega ${mailCfg().dias} día${mailCfg().dias===1?'':'s'} antes de la fecha y otra vez el mismo día si sigue pendiente.</p></div>
  <div style="margin-top:14px"><button class="ghost" id="tadd">${ic('plus')}Agregar tarea</button></div>`,stay);
+ $('cmg').onclick=async()=>{const v=$('cm').value.trim();if(v&&!okMail(v)){toast('Ese correo no se ve bien.');$('cm').focus();return}c.correo=v;await save('contacts',c,'Correo guardado');openContact(id,true)};
+ $('trc').onchange=()=>{$('trw').hidden=!$('trc').checked};
  $('ha').onclick=async()=>{const v=$('hn').value.trim();if(!v){$('hn').focus();return}c.hist.push({f:iso(TODAY()),tx:v});await save('contacts',c,'Anotado en el historial');openContact(id,true)};
- $('tadd').onclick=async()=>{const v=$('tn').value.trim();if(!v){$('tn').focus();return}const t={id:uid(),cid:id,tx:v,vence:$('tv').value||ahead(3),done:false};S.tasks.push(t);await save('tasks',t,'Tarea agregada');openContact(id,true)};
+ $('tadd').onclick=async()=>{const v=$('tn').value.trim();if(!v){$('tn').focus();return}const t={id:uid(),cid:id,tx:v,vence:$('tv').value||ahead(3),done:false};if($('trc').checked){if(!okMail(c.correo)){toast('Guarda primero el correo del contacto para poder recordarle.');$('cm').focus();return}t.recordar=true;t.recordatorio=$('trt').value.trim()||v}S.tasks.push(t);await save('tasks',t,t.recordar?'Tarea agregada con recordatorio por correo':'Tarea agregada');openContact(id,true)};
+}
+
+/* ---------- correos ---------- */
+const okMail=v=>/^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i.test(String(v||''));
+const mailCfg=()=>(S&&S.mailCfg)||{nota:70,asistencia:80,dias:3,avisos:{},prueba:'',modo:'prueba'};
+const appMail=s=>{const a=s.appId&&S.apps.find(x=>x.id===s.appId);return a?a.correo:''};
+const MEST={'simulado':['s-noadmitida','Simulado'],'enviado':['s-admitida','Enviado'],'enviado a prueba':['s-recibida','Enviado a prueba'],'error':['s-revision','Error'],'sin correo':['s-revision','Sin correo'],'pausado':['s-revision','Pausado']};
+const hora=t=>{try{return new Date(t).toLocaleString('es-DO',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}catch(e){return t}};
+function correos(){
+ const c=mailCfg(),inf=S.mailInfo||{},ms=S.mails||[];
+ const AV=[['postulacion','Postulación: cada mensaje de «Mi solicitud» (recibida, falta un documento, admitida…)'],['nota','Nota por debajo del mínimo'],['asistencia','Asistencia por debajo del mínimo'],['recordatorio','Recordatorios a contactos (donaciones y compromisos)']];
+ const fil=ui.mfil||'Todos';const tipos=['Todos','Postulación','Nota baja','Asistencia baja','Recordatorio','Prueba'];
+ const list=ms.filter(m=>fil==='Todos'||m.motivo===fil);
+ show(`<div class="head"><h2 class="sp">Correos automáticos</h2><button class="sm plain" id="mchk">${ic('refresh')}Revisar ahora</button></div>
+ <div class="msg ${c.modo==='real'?'am':'cy'}"><small>${c.modo==='real'?'Modo real':'Modo prueba'}</small>${c.modo==='real'?'Los correos les llegan a los estudiantes y contactos de verdad. Los registros de ejemplo nunca reciben correo.':`Ningún correo les llega a estudiantes ni contactos. ${c.prueba?`Todos van a <b>${esc(c.prueba)}</b> para revisarlos.`:'Guarda un correo de prueba abajo para recibirlos tú.'}`}</div>
+ <p class="small ${inf.conectado?'mut':'late'}" style="margin-top:8px">${inf.conectado?`Servicio de correo conectado. Sale desde ${esc(inf.remitente)}.`:'Servicio de correo sin conectar: por ahora todo queda simulado en el registro, sin salir.'}</p>
+ <div class="kpis">${kpi(ms.filter(m=>/^enviado/.test(m.estado)).length,'Enviados','c3')}${kpi(ms.filter(m=>m.estado==='simulado').length,'Simulados','c1')}${kpi(ms.filter(m=>m.estado==='sin correo').length,'Sin correo guardado','c2')}${kpi(ms.filter(m=>m.estado==='error').length,'Con error','c4')}</div>
+ <div class="grid2">
+ <div class="card"><h3>Registro</h3><p class="mut small">Cada correo: a quién, cuándo y por qué. Toca uno para leerlo.</p>
+  <div class="chips">${tipos.map(t=>`<button data-mf="${t}" class="${fil===t?'on':''}">${t}</button>`).join('')}</div>
+  ${list.map(m=>{const e=MEST[m.estado]||['s-noadmitida',m.estado];return`<details class="mlog"><summary><span class="sp" style="flex:1;min-width:0"><b>${esc(m.asunto)}</b><br><span class="small mut">${esc(m.motivo)} · ${esc(m.nombre||m.para||'')}${m.para?' · '+esc(m.para):''} · ${esc(hora(m.creado))}</span></span><span class="pill ${e[0]}">${e[1]}</span></summary>${m.enviadoA&&m.enviadoA!==m.para?`<p class="tiny mut" style="margin:8px 0 0">Salió a ${esc(m.enviadoA)} (correo de prueba).</p>`:''}${m.nota?`<p class="tiny ${m.estado==='error'?'late':'mut'}" style="margin:8px 0 0">${esc(m.nota)}</p>`:''}<pre>${esc(m.texto)}</pre></details>`}).join('')||empty('mail','Todavía no hay correos en el registro.')}
+ </div>
+ <div class="card"><h3>Ajustes</h3><p class="mut small">Los mínimos y los días son un punto de partida. La fundación decide los suyos.</p>
+  <label for="mp">Correo de prueba <span>(aquí llega todo en modo prueba)</span></label><input id="mp" type="email" maxlength="120" value="${esc(c.prueba)}" placeholder="tu correo">
+  <div class="grid3f"><div><label for="mn">Nota mínima</label><input id="mn" type="number" min="0" max="100" value="${c.nota}"></div><div><label for="ma">Asistencia mínima (%)</label><input id="ma" type="number" min="0" max="100" value="${c.asistencia}"></div><div><label for="md">Días antes del recordatorio</label><input id="md" type="number" min="0" max="30" value="${c.dias}"></div></div>
+  <h3 style="margin-top:18px">Avisos encendidos</h3>${AV.map(([k,t])=>`<label class="chk"><input type="checkbox" data-av="${k}"${c.avisos[k]!==false?' checked':''}> ${t}</label>`).join('')}
+  <h3 style="margin-top:18px">A quién le llegan</h3>
+  <label class="chk"><input type="radio" name="mmo" value="prueba"${c.modo!=='real'?' checked':''}> Modo prueba: solo al correo de prueba</label>
+  <label class="chk" style="${inf.realPermitido?'':'opacity:.55'}"><input type="radio" name="mmo" value="real"${c.modo==='real'?' checked':''}${inf.realPermitido?'':' disabled'}> Modo real: a cada estudiante y contacto</label>
+  ${inf.realPermitido?'':'<p class="tiny mut">El modo real se activa en el servidor cuando la fundación lo apruebe.</p>'}
+  <p id="merr" class="err" hidden></p>
+  <div class="row" style="margin-top:16px"><button id="msv" style="flex:1">${ic('check')}Guardar ajustes</button><button class="ghost" id="mts" style="flex:1">${ic('mail')}Enviar correo de prueba</button></div>
+ </div></div>`);
+ V.querySelectorAll('[data-mf]').forEach(b=>b.onclick=()=>{ui.mfil=b.dataset.mf;render()});
+ $('msv').onclick=async()=>{const pr=$('mp').value.trim();const er=$('merr');if(pr&&!okMail(pr)){er.hidden=false;er.textContent='Ese correo de prueba no se ve bien.';$('mp').focus();return}
+  const real=V.querySelector('input[name=mmo]:checked')?.value==='real';
+  const o={id:'mail',prueba:pr,nota:$('mn').value,asistencia:$('ma').value,dias:$('md').value,modo:real?'real':'prueba',avisos:Object.fromEntries([...V.querySelectorAll('[data-av]')].map(i=>[i.dataset.av,i.checked]))};
+  const b=$('msv');b.disabled=true;b.innerHTML='<span class="spin"></span>Guardando…';try{await put('config',o);await loadTeam();toast('Ajustes guardados')}catch(e){toast('No se guardó: '+e.message)}render()};
+ $('mts').onclick=async()=>{const b=$('mts');b.disabled=true;b.innerHTML='<span class="spin"></span>Enviando…';try{const r=await api('/api/team/mail/test',{method:'POST',body:'{}'});await loadTeam();toast(r.mail&&r.mail.estado==='enviado a prueba'?'Correo de prueba enviado. Revisa tu bandeja.':'Quedó en el registro: '+(r.mail?.nota||r.mail?.estado||''))}catch(e){toast(e.message)}render()};
+ $('mchk').onclick=async()=>{const b=$('mchk');b.disabled=true;b.innerHTML='<span class="spin"></span>Revisando…';try{const r=await api('/api/team/mail/check',{method:'POST',body:'{}'});S.mails=r.mails;toast('Revisado: notas, asistencia y recordatorios')}catch(e){toast(e.message)}render()};
 }
 
 /* ---------- utilidades ---------- */
