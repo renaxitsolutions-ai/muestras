@@ -177,7 +177,7 @@ function icono(nombre) {
  * Encabezado. Izquierda: «Volver» en pantallas internas, el título
  * en las pestañas y el logo en Inicio. Derecha: un botón opcional.
  */
-const LOGO_MARCA = '<svg class="logo-marca" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#0E0B0C"/><rect x="1.5" y="1.5" width="61" height="61" rx="13.5" fill="none" stroke="#3A2D31"/><path d="M41 5 15 37h16l-8 22 26-32H33z" fill="#E11D2E"/><path d="M6 42 58 20" stroke="#0E0B0C" stroke-width="3.2"/></svg>';
+const LOGO_MARCA = '<svg class="logo-marca" viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(-2.75 -2)"><defs><clipPath id="krlz"><rect x="-30" y="-40.00" width="160" height="70.07" transform="skewY(-12)"/><rect x="-30" y="33.07" width="160" height="12.00" transform="skewY(-12)"/><rect x="-30" y="48.07" width="160" height="11.50" transform="skewY(-12)"/><rect x="-30" y="62.57" width="160" height="15.50" transform="skewY(-12)"/><rect x="-30" y="81.07" width="160" height="78.93" transform="skewY(-12)"/></clipPath></defs><g clip-path="url(#krlz)"><g fill="none" stroke="#E11D2E" stroke-linejoin="miter" stroke-miterlimit="8"><path d="M30 16V84" stroke-width="13"/><path d="M30 22.5H55a14.5 14.5 0 0 1 0 29H36" stroke-width="13"/></g></g><path fill="#E11D2E" d="M43 57.5H58.5L66.5 67.5H60.5L82 88L48 70.5H54.5Z"/></g></svg>';
 
 function encabezado(titulo, conVolver = false, derecha = '') {
   let izquierda = `<p class="logo">${LOGO_MARCA}<b>Rav<span>L</span>oz</b></p>`;
