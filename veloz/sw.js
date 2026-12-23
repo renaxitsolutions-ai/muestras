@@ -7,7 +7,7 @@
    Si cambias algún archivo, sube el número de CACHE.
    ========================================================= */
 
-const CACHE = 'ravloz-v2';
+const CACHE = 'ravloz-v3';
 const ARCHIVOS = [
   './',
   'index.html',
