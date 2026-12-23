@@ -16,6 +16,39 @@ const DEFAULT_DOCS = ['Carta de motivación', 'Certificado de estudios'];
 const PAGE = fs.readFileSync(path.join(__dirname, 'public', 'index.html'));
 const LOGOS = Object.fromEntries(['logo', 'logo-claro', 'logo-simbolo', 'logo-marca'].map(n => ['/' + n + '.png', fs.readFileSync(path.join(__dirname, 'public', n + '.png'))]));
 
+/* ---------- aviso de datos personales (borrador; lo revisa la fundación) ---------- */
+// Base: Ley 172-13, art. 5 (informar antes de recoger y consentimiento libre, expreso y consciente) y art. 80 (datos fuera del país);
+// menores: art. 79 remite a la Ley 136-03. Es un borrador: no está revisado por un abogado.
+const AVISO_V = 'v1-borrador-2026-12-23';
+const contactoDatos = () => (process.env.DATOS_CONTACTO || '').trim();
+function aviso() {
+  const c = contactoDatos();
+  return { version: AVISO_V, titulo: 'Antes de llenar: cómo usamos tus datos', puntos: [
+    ['Quién los recibe', 'La Fundación Impulsa tu Liderazgo RD, para el diplomado «Yo Emprendedor». TheRojas AI Agency administra esta plataforma y solo usa los datos para que funcione.'],
+    ['Para qué', 'Para revisar tu postulación, escribirte sobre ella por correo o WhatsApp y, si te admiten, darle seguimiento a tu paso por el diplomado: notas, asistencia y cartas de recomendación.'],
+    ['Quién los ve', 'Solo el equipo de la fundación y quien administra la plataforma. Tus documentos no son públicos y no se venden ni se comparten con otras empresas.'],
+    ['Dónde se guardan', 'En servidores en Estados Unidos, y los correos salen por un servicio externo de envío. Al aceptar, autorizas que tus datos se guarden y se envíen fuera de la República Dominicana para esto.'],
+    ['Tus derechos', `Puedes pedir ver, corregir o borrar tus datos cuando quieras${c ? ', escribiendo a ' + c : ', pidiéndoselo a la fundación por sus canales oficiales'}. Si los borras, la fundación ya no podrá revisar tu postulación.`],
+    ['Si tienes menos de 18 años', 'Tu padre, tu madre o tu tutor tiene que autorizarlo. Te pediremos su nombre y cómo contactarle.']
+  ] };
+}
+const avisoTexto = () => { const v = aviso(); return v.titulo + '\n' + v.puntos.map(([t, x]) => `${t}: ${x}`).join('\n'); };
+// Valida la aceptación que manda el formulario y devuelve lo que se guarda en la ficha, o un error.
+function leerConsent(raw) {
+  const c = raw && typeof raw === 'object' ? raw : {};
+  if (c.acepta !== true) return { error: 'Para enviar tu postulación tienes que leer y aceptar el aviso de datos.' };
+  if (c.mayor !== true && c.mayor !== false) return { error: 'Dinos si tienes 18 años o más.' };
+  const out = { version: AVISO_V, fecha: new Date().toISOString(), texto: avisoTexto(), mayor: c.mayor };
+  if (!c.mayor) {
+    const t = c.tutor && typeof c.tutor === 'object' ? c.tutor : {};
+    const tutor = { nombre: clip(t.nombre, 80), parentesco: clip(t.parentesco, 30), contacto: clip(t.contacto, 100) };
+    if (tutor.nombre.length < 3 || !tutor.parentesco || tutor.contacto.length < 6) return { error: 'Como tienes menos de 18 años, escribe el nombre, el parentesco y el teléfono o correo de tu padre, madre o tutor.' };
+    if (c.tutorAutoriza !== true) return { error: 'Confirma que tu padre, madre o tutor leyó el aviso y te autorizó.' };
+    out.tutor = tutor; out.tutorAutoriza = true;
+  }
+  return { consent: out };
+}
+
 /* ---------- almacenamiento ---------- */
 let store;
 async function makeStore() {
@@ -150,6 +183,12 @@ async function mailSeed() {
   if (coop && !(await store.list('tasks')).some(t => t.recordar && t.cid === coop.id)) await store.put('tasks', { id: uid(), ejemplo: true, cid: coop.id, tx: 'Aporte para las becas del trimestre', recordar: true, recordatorio: 'su aporte para las becas del primer trimestre de 2027', vence: ahead(2), done: false });
   await store.put('config', { id: 'mailseed', v: 1 });
 }
+// Las postulaciones de ejemplo (inventadas) quedan marcadas como autorizadas, para que el panel señale solo las reales sin autorización.
+async function consentSeed() {
+  if (await store.get('config', 'consentseed')) return;
+  for (const a of await store.list('apps')) if (a.ejemplo && !a.consent) { a.consent = { version: AVISO_V, fecha: new Date().toISOString(), texto: 'Registro de ejemplo (inventado).', mayor: true, ejemplo: true }; await store.put('apps', a); }
+  await store.put('config', { id: 'consentseed', v: 1 });
+}
 
 /* ---------- utilidades HTTP ---------- */
 const send = (res, code, obj) => { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(obj)); };
@@ -158,7 +197,7 @@ const isTeam = req => TEAM_CODE && crypto.timingSafeEqual(crypto.createHash('sha
 const clip = (v, n) => String(v ?? '').trim().slice(0, n);
 const hits = new Map(); // límite sencillo de envíos por IP
 const limited = req => { const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress).split(',')[0]; const now = Date.now(); const h = (hits.get(ip) || []).filter(t => now - t < 3600e3); h.push(now); hits.set(ip, h); return h.length > 30; };
-const publicApp = a => ({ id: a.id, nombre: a.nombre, estado: a.estado, fecha: a.fecha, log: a.log, faltan: a.faltan || [], docs: a.docs && !Array.isArray(a.docs) ? a.docs : {} });
+const publicApp = a => ({ id: a.id, nombre: a.nombre, estado: a.estado, fecha: a.fecha, log: a.log, faltan: a.faltan || [], docs: a.docs && !Array.isArray(a.docs) ? a.docs : {}, autorizado: !!(a.consent && a.consent.version) });
 
 async function handle(req, res) {
   const url = new URL(req.url, 'http://x');
@@ -174,7 +213,7 @@ async function handle(req, res) {
     if (url.searchParams.has('descargar')) h['content-disposition'] = 'attachment; filename="qr-postulacion-impulsa.svg"';
     res.writeHead(200, h); return res.end(svg);
   }
-  if (req.method === 'GET' && p === '/api/public/config') return send(res, 200, { docs: await reqDocs() });
+  if (req.method === 'GET' && p === '/api/public/config') return send(res, 200, { docs: await reqDocs(), aviso: aviso() });
 
   // ----- público: postulantes -----
   if (req.method === 'POST' && p === '/api/public/apply') {
@@ -183,6 +222,8 @@ async function handle(req, res) {
     if (!b) return send(res, 413, { error: 'Los archivos pesan demasiado. Cada uno puede pesar hasta 3 MB.' });
     const a = { id: uid(), token: crypto.randomBytes(12).toString('hex'), nombre: clip(b.nombre, 80), correo: clip(b.correo, 100), tel: clip(b.tel, 30), provincia: clip(b.provincia, 40), ocupacion: clip(b.ocupacion, 80), modalidad: clip(b.modalidad, 40), motivo: clip(b.motivo, 1200), docs: {}, estado: 'recibida', fecha: iso(new Date()), creado: new Date().toISOString(), visto: false, log: [] };
     if (!a.nombre || !a.correo || !a.tel || !a.ocupacion || !a.motivo) return send(res, 400, { error: 'Faltan datos.' });
+    const cs = leerConsent(b.consent); if (cs.error) return send(res, 400, { error: cs.error });
+    a.consent = cs.consent;
     const strs = {}; if (b.docs && typeof b.docs === 'object' && !Array.isArray(b.docs)) for (const [k, v] of Object.entries(b.docs)) if (typeof v === 'string') strs[k] = v;
     a.docs = Object.assign(cleanDocs(strs), await saveFiles(a, b.docs));
     delete a._malos;
@@ -193,7 +234,7 @@ async function handle(req, res) {
     mail.postulacion(a, a.log).catch(e => console.error('correo', e));
     return send(res, 200, { id: a.id, token: a.token });
   }
-  if (p === '/api/public/me' || p === '/api/public/letter' || p === '/api/public/docs') {
+  if (p === '/api/public/me' || p === '/api/public/letter' || p === '/api/public/docs' || p === '/api/public/consent') {
     const b = req.method === 'POST' ? await body(req, p === '/api/public/docs' ? 9e6 : 100e3).catch(() => null) : Object.fromEntries(url.searchParams);
     if (!b) return send(res, 413, { error: 'Los archivos pesan demasiado. Cada uno puede pesar hasta 3 MB.' });
     const a = await store.get('apps', clip(b.id, 40));
@@ -208,8 +249,16 @@ async function handle(req, res) {
       a.faltan = (await reqDocs()).filter(d => !a.docs[d]);
       a.log.push({ f: iso(new Date()), tx: `Quitaste «${doc}». Puedes subirlo de nuevo cuando quieras.` });
       await store.put('apps', a);
+    } else if (p === '/api/public/consent' && req.method === 'POST') {
+      // Para postulaciones que entraron antes del aviso: la persona lo acepta desde «Mi solicitud».
+      if (a.consent && a.consent.version) return send(res, 400, { error: 'Ya aceptaste el aviso de datos.' });
+      const cs = leerConsent(b.consent); if (cs.error) return send(res, 400, { error: cs.error });
+      a.consent = cs.consent;
+      a.log.push({ f: iso(new Date()), tx: 'Gracias. Quedó guardada tu autorización para el uso de tus datos.' });
+      await store.put('apps', a);
     } else if (p === '/api/public/docs' && req.method === 'POST') {
       if (limited(req)) return send(res, 429, { error: 'Demasiados envíos seguidos.' });
+      if (!(a.consent && a.consent.version)) return send(res, 400, { error: 'Antes de subir documentos, acepta el aviso de datos que está en esta pantalla.' });
       const strs = {}; if (b.docs && typeof b.docs === 'object' && !Array.isArray(b.docs)) for (const [k, v] of Object.entries(b.docs)) if (typeof v === 'string') strs[k] = v;
       const nuevos = Object.assign(cleanDocs(strs), await saveFiles(a, b.docs));
       const malos = a._malos; delete a._malos;
@@ -252,7 +301,7 @@ async function handle(req, res) {
       return res.end(buf);
     }
     if (req.method === 'POST' && p === '/api/team/reset') {
-      await store.clear(); await seed(); await mailSeed();
+      await store.clear(); await seed(); await mailSeed(); await consentSeed();
       return send(res, 200, { ok: true });
     }
     if (req.method === 'POST' && p === '/api/team/mail/check') {
@@ -270,7 +319,8 @@ async function handle(req, res) {
       let o = await body(req);
       if (!o || typeof o.id !== 'string' || o.id.length > 40) return send(res, 400, { error: 'Dato inválido.' });
       const old = await store.get(m[1], o.id);
-      if (m[1] === 'apps' && old) { o.token = old.token; o.files = old.files; }
+      if (m[1] === 'apps' && old) { o.token = old.token; o.files = old.files; if (old.consent) o.consent = old.consent; else delete o.consent; }
+      if (m[1] === 'apps' && !old) delete o.consent;
       if (m[1] === 'config' && o.id === 'mail') o = mail.limpiarCfg(o, old);
       if (['contacts', 'st'].includes(m[1]) && typeof o.correo === 'string') o.correo = clip(o.correo, 120);
       await store.put(m[1], o);
@@ -291,6 +341,7 @@ async function handle(req, res) {
   else if (!sv || sv.version !== SEED_VERSION) { await store.cleanup(); await seed(); }
   await store.purge(); // borra las pruebas internas y los archivos sin postulación
   await mailSeed();
+  await consentSeed();
   if (!(await store.get('config', 'docs'))) await store.put('config', { id: 'docs', ejemplo: true, docs: DEFAULT_DOCS });
   mail = makeMail({ store, uid, iso });
   http.createServer((req, res) => handle(req, res).catch(e => { console.error(e); send(res, 500, { error: 'Error del servidor.' }); })).listen(PORT, () => console.log(`Demo lista en el puerto ${PORT} (guardado: ${store.mode}, correo: ${mail.info().conectado ? 'conectado' : 'simulado'})`));
