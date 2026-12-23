@@ -19,7 +19,7 @@ const LOGOS = Object.fromEntries(['logo', 'logo-claro', 'logo-simbolo', 'logo-ma
 /* ---------- términos y condiciones con la política de datos (borrador; lo aprueba la fundación) ---------- */
 // Base: Ley 172-13, art. 5 (informar antes de recoger y consentimiento libre, expreso y consciente), art. 79 (menores: Ley 136-03)
 // y art. 80 (datos fuera del país). Es un borrador: no está revisado por un abogado. Si cambia el texto, sube la versión.
-const TERMINOS_V = 'v2-borrador-2026-12-23';
+const TERMINOS_V = 'v3-borrador-2026-12-23';
 const TERMINOS_FECHA = '23 de diciembre de 2026';
 const contactoDatos = () => (process.env.DATOS_CONTACTO || '').trim();
 function terminos() {
@@ -35,7 +35,7 @@ function terminos() {
     ['7. Dónde se guardan', 'En servidores en Estados Unidos. Los correos salen por un servicio externo de envío. Al aceptar, autorizas que tus datos se guarden y se envíen fuera de la República Dominicana para esto.'],
     ['8. Cuánto tiempo y cómo borrarlos', `Se guardan mientras la fundación los necesite para el diplomado. Puedes pedir verlos, corregirlos o borrarlos cuando quieras, ${contacto}. Si los borras antes de que termine el proceso, la fundación ya no podrá revisar tu postulación.`],
     ['9. Si tienes menos de 18 años', 'Tu padre, tu madre o tu tutor tiene que autorizar tu postulación. Por eso te pedimos su nombre, su parentesco y cómo contactarle.'],
-    ['10. Correos y avisos', `Te escribiremos sobre tu postulación y, si te admiten, cuando tu nota o tu asistencia bajen del mínimo. Si no quieres recibir esos correos, puedes pedirlo ${contacto}.`],
+    ['10. Correos y avisos', `Te escribiremos sobre tu postulación y, si te admiten, cuando tu nota o tu asistencia bajen del mínimo. Si no quieres recibir esos correos, ${c ? 'escribe a ' + c : 'pídeselo a la fundación por sus canales oficiales'}.`],
     ['11. Si el sistema falla', 'Es una versión de prueba: puede cambiar, detenerse o reiniciarse. Guarda una copia de tus documentos. Si algo se pierde, la fundación te avisará cómo enviarlo de nuevo. Nada de esto limita los derechos que te da la ley.'],
     ['12. Cambios a estos términos', 'Cada versión lleva un número y una fecha. Si cambian en algo importante, te pediremos que los aceptes de nuevo.'],
     ['13. Ley que aplica', 'Estos términos se rigen por las leyes de la República Dominicana, entre ellas la Ley 172-13 sobre protección de datos personales y la Ley 136-03 sobre niños, niñas y adolescentes.'],
