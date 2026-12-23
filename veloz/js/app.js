@@ -1,5 +1,5 @@
 /* =========================================================
-   app.js — Pantallas y navegación de VELOZ
+   app.js — Pantallas y navegación de RavLoz
    ---------------------------------------------------------
    Cómo funciona:
    1. Cada pantalla es una función que devuelve HTML (texto).
@@ -177,8 +177,10 @@ function icono(nombre) {
  * Encabezado. Izquierda: «Volver» en pantallas internas, el título
  * en las pestañas y el logo en Inicio. Derecha: un botón opcional.
  */
+const LOGO_MARCA = '<svg class="logo-marca" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#0E0B0C"/><rect x="1.5" y="1.5" width="61" height="61" rx="13.5" fill="none" stroke="#3A2D31"/><path d="M41 5 15 37h16l-8 22 26-32H33z" fill="#E11D2E"/><path d="M6 42 58 20" stroke="#0E0B0C" stroke-width="3.2"/></svg>';
+
 function encabezado(titulo, conVolver = false, derecha = '') {
-  let izquierda = `<p class="logo">VELOZ<span>.</span></p>`;
+  let izquierda = `<p class="logo">${LOGO_MARCA}<b>Rav<span>L</span>oz</b></p>`;
   if (conVolver) izquierda = `<button class="boton-icono" data-accion="volver" aria-label="Volver">${icono('atras')}</button>`;
   else if (titulo) izquierda = `<h1 class="titulo-pantalla titulo-pestana">${titulo}</h1>`;
   return `<header class="encabezado">
@@ -242,8 +244,9 @@ const NOTA_DEMO = '<p class="nota nota-demo">Modo demostración: las publicacion
 function pantallaLogin() {
   return `<main class="contenido contenido-login">
     <div class="bienvenida">
-      <p class="logo logo-grande">VELOZ<span>.</span></p>
-      <p class="lema">Publica en todas. Busca en todas. Te avisamos de todo.</p>
+      <p class="logo logo-grande">${LOGO_MARCA}<b>Rav<span>L</span>oz</b></p>
+      <p class="ceja-login">Rápido como un rayo</p>
+      <p class="lema">Publícalo una vez y que aparezca en todas. Busca en todas. Te avisamos de todo.</p>
     </div>
     <form id="form-login" class="formulario" novalidate>
       <div class="campo">
@@ -261,7 +264,7 @@ function pantallaLogin() {
     <section class="cuentas-prueba" aria-labelledby="titulo-prueba">
       <h2 id="titulo-prueba" class="etiqueta">Probar sin registrarse</h2>
       <button class="boton boton-secundario ancho" data-accion="entrar-demo">Entrar con la cuenta de demostración</button>
-      <p class="nota">Correo: demo@veloz.do · Contraseña: veloz123</p>
+      <p class="nota">Correo: demo@ravloz.do · Contraseña: ravloz123</p>
     </section>
   </main>`;
 }
@@ -781,7 +784,7 @@ function pantallaPerfil() {
     <ul class="lista">
       ${REDES.map(r => `<li class="plataforma-fila">${siglaRed(r.id)}<span class="linea-info"><strong>${r.nombre}</strong><small>${r.conexion}</small></span><span class="pill pill-publicado">Conectada (demo)</span></li>`).join('')}
     </ul>
-    <p class="nota">«API oficial»: VELOZ publica directo. «Asistida»: VELOZ prepara el anuncio o el contenido y lo abre listo para publicar. En esta versión todo se simula.</p>
+    <p class="nota">«API oficial»: RavLoz publica directo. «Asistida»: RavLoz prepara el anuncio o el contenido y lo abre listo para publicar. En esta versión todo se simula.</p>
 
     <div class="lista-acciones">
       <button class="boton boton-suave ancho" data-accion="ir" data-destino="ajustes">${icono('campana')} Alarmas y notificaciones</button>
@@ -796,7 +799,7 @@ function pantallaPerfil() {
         ${c === 'reiniciar' ? 'Toca otra vez para borrar todo' : 'Restablecer datos de prueba'}
       </button>
     </div>
-    <p class="nota">VELOZ 3.0 · Los datos se guardan solo en este dispositivo. <a class="enlace" href="privacidad.html" target="_blank" rel="noopener">Política de privacidad</a></p>
+    <p class="nota">RavLoz 3.1 · Los datos se guardan solo en este dispositivo. <a class="enlace" href="privacidad.html" target="_blank" rel="noopener">Política de privacidad</a></p>
   </main>
   ${barraNavegacion()}`;
 }
@@ -1220,7 +1223,7 @@ document.addEventListener('click', (evento) => {
     case 'probar-alarma':
       sonarAlarma();
       notificarTelefono('Así te avisaremos cuando pase algo importante.');
-      mostrarToast('Así suena y se ve una alarma de VELOZ.');
+      mostrarToast('Así suena y se ve una alarma de RavLoz.');
       break;
 
     case 'salir':
@@ -1270,7 +1273,7 @@ document.addEventListener('submit', (evento) => {
 
     case 'form-registro': {
       const r = registrar(valores);
-      if (r.ok) { mostrarToast('¡Bienvenido a VELOZ!'); irPestana('inicio'); }
+      if (r.ok) { mostrarToast('¡Bienvenido a RavLoz!'); irPestana('inicio'); }
       else mostrarError(formulario, r.error);
       break;
     }

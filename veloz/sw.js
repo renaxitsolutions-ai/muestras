@@ -2,12 +2,12 @@
    sw.js — Service worker
    ---------------------------------------------------------
    Guarda una copia de los archivos de la app en el celular.
-   Así VELOZ abre aunque no haya internet, algo que Google
+   Así RavLoz abre aunque no haya internet, algo que Google
    exige para publicar una app web en la Play Store.
    Si cambias algún archivo, sube el número de CACHE.
    ========================================================= */
 
-const CACHE = 'veloz-v3';
+const CACHE = 'ravloz-v1';
 const ARCHIVOS = [
   './',
   'index.html',
@@ -40,7 +40,7 @@ self.addEventListener('activate', (evento) => {
   self.clients.claim();
 });
 
-// Al tocar una notificación del teléfono, se abre VELOZ
+// Al tocar una notificación del teléfono, se abre RavLoz
 self.addEventListener('notificationclick', (evento) => {
   evento.notification.close();
   evento.waitUntil(self.clients.openWindow('./'));

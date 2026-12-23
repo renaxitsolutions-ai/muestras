@@ -1,7 +1,7 @@
 /* =========================================================
    datos.js — Guardar y leer información + datos de prueba
    ---------------------------------------------------------
-   VELOZ guarda todo en el almacenamiento del navegador
+   RavLoz guarda todo en el almacenamiento del navegador
    (localStorage), que funciona como una pequeña base de datos
    dentro del teléfono. Cada dato se guarda como texto JSON.
 
@@ -10,7 +10,7 @@
    el resto de la app.
    ========================================================= */
 
-const PREFIJO = 'veloz_';     // todas las claves empiezan así
+const PREFIJO = 'ravloz_';     // todas las claves empiezan así
 const VERSION_DATOS = 3;      // si cambia, se recargan los datos de prueba
 const memoria = {};           // respaldo si el navegador bloquea localStorage
 
@@ -46,7 +46,7 @@ function dinero(cantidad) {
 }
 
 /* ---------------------------------------------------------
-   Plataformas donde VELOZ publica y busca
+   Plataformas donde RavLoz publica y busca
    - tipos: qué se puede publicar ahí
    - conexion: cómo se conectaría en la versión real
    - requiereFoto: Instagram no acepta publicaciones sin foto
@@ -136,9 +136,9 @@ const LISTADOS_DEMO = [
   { id: 'l-25', tipo: 'pieza', titulo: 'Faro delantero Toyota RAV4 2013-2015', precio: 5200, plataforma: 'marketplace', sector: 'San Isidro', condicion: 'Usado', calificacion: 3.9, emoji: '💡', palabras: 'faro luz toyota rav4 repuesto' }
 ];
 
-/* Cuenta de prueba (contraseña "veloz123") */
-const USUARIO_DEMO = { id: 'u-demo', nombre: 'Usuario de prueba', correo: 'demo@veloz.do', sector: 'Naco' };
-const CLAVE_DEMO = 'veloz123';
+/* Cuenta de prueba (contraseña "ravloz123") */
+const USUARIO_DEMO = { id: 'u-demo', nombre: 'Usuario de prueba', correo: 'demo@ravloz.do', sector: 'Naco' };
+const CLAVE_DEMO = 'ravloz123';
 
 /** Publicaciones de la cuenta de prueba, ya publicadas hace un rato. */
 function publicacionesDemo(ahora) {
