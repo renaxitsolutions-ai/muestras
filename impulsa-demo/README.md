@@ -12,8 +12,10 @@ Demo de TheRojas AI Agency: formulario de postulación, panel del equipo (postul
 - Envío por la API HTTPS de Brevo, porque Render gratis bloquea SMTP (25, 465, 587). Variables: `MAIL_API_KEY` (clave de Brevo), `MAIL_FROM` (remitente verificado en Brevo), `MAIL_FROM_NAME` (opcional).
 - Modo real solo si el servidor tiene `MAIL_REAL=si` y el equipo lo enciende en el panel. Los registros de ejemplo (`@ejemplo.com`) nunca reciben correo.
 
-## Aviso de datos y autorización
-- El formulario muestra el aviso (quién recibe los datos, para qué, quién los ve, que se guardan en Estados Unidos y cómo pedir corregirlos o borrarlos) antes de pedir datos, y exige aceptarlo. Si quien postula es menor de 18 años, pide nombre, parentesco y contacto del padre, madre o tutor y que confirme su autorización.
+## Términos y condiciones y autorización
+- Página de Términos y condiciones con la política de datos en `/#terminos` (también `/terminos`). El formulario muestra un aviso corto con enlace y una casilla obligatoria para aceptarlos. Si quien postula es menor de 18 años, pide nombre, parentesco y contacto del padre, madre o tutor y que confirme su autorización.
 - La ficha guarda la versión, la fecha y el texto aceptado (`consent`). El panel señala las postulaciones sin autorización; esas personas ven el aviso en «Mi solicitud» y no pueden subir documentos hasta aceptarlo.
 - `DATOS_CONTACTO` (opcional): correo o teléfono para pedir ver, corregir o borrar datos. Sin él, el aviso dice que se pida por los canales oficiales de la fundación.
-- El texto es un borrador basado en la Ley 172-13 (arts. 5 y 80) y la Ley 136-03; debe revisarlo la fundación.
+- El equipo acepta un compromiso de reserva de los datos la primera vez que entra al panel en cada equipo (se guarda nombre, versión y fecha).
+- La ficha de cada postulante, estudiante y contacto tiene «No enviarle correos».
+- El texto es un borrador basado en la Ley 172-13 (arts. 5, 79 y 80) y la Ley 136-03; debe aprobarlo la fundación y conviene que lo revise un abogado. Si cambia, sube la versión (`TERMINOS_V`).

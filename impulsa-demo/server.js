@@ -11,39 +11,51 @@ let mail;
 
 const PORT = process.env.PORT || 3000;
 const TEAM_CODE = process.env.TEAM_CODE || '';
-const KINDS = ['apps', 'st', 'letters', 'contacts', 'tasks', 'config', 'mails'];
+const KINDS = ['apps', 'st', 'letters', 'contacts', 'tasks', 'config', 'mails', 'teamterms'];
 const DEFAULT_DOCS = ['Carta de motivación', 'Certificado de estudios'];
 const PAGE = fs.readFileSync(path.join(__dirname, 'public', 'index.html'));
 const LOGOS = Object.fromEntries(['logo', 'logo-claro', 'logo-simbolo', 'logo-marca'].map(n => ['/' + n + '.png', fs.readFileSync(path.join(__dirname, 'public', n + '.png'))]));
 
-/* ---------- aviso de datos personales (borrador; lo revisa la fundación) ---------- */
-// Base: Ley 172-13, art. 5 (informar antes de recoger y consentimiento libre, expreso y consciente) y art. 80 (datos fuera del país);
-// menores: art. 79 remite a la Ley 136-03. Es un borrador: no está revisado por un abogado.
-const AVISO_V = 'v1-borrador-2026-12-23';
+/* ---------- términos y condiciones con la política de datos (borrador; lo aprueba la fundación) ---------- */
+// Base: Ley 172-13, art. 5 (informar antes de recoger y consentimiento libre, expreso y consciente), art. 79 (menores: Ley 136-03)
+// y art. 80 (datos fuera del país). Es un borrador: no está revisado por un abogado. Si cambia el texto, sube la versión.
+const TERMINOS_V = 'v2-borrador-2026-12-23';
+const TERMINOS_FECHA = '23 de diciembre de 2026';
 const contactoDatos = () => (process.env.DATOS_CONTACTO || '').trim();
-function aviso() {
+function terminos() {
   const c = contactoDatos();
-  return { version: AVISO_V, titulo: 'Antes de llenar: cómo usamos tus datos', puntos: [
-    ['Quién los recibe', 'La Fundación Impulsa tu Liderazgo RD, para el diplomado «Yo Emprendedor». TheRojas AI Agency administra esta plataforma y solo usa los datos para que funcione.'],
-    ['Para qué', 'Para revisar tu postulación, escribirte sobre ella por correo o WhatsApp y, si te admiten, darle seguimiento a tu paso por el diplomado: notas, asistencia y cartas de recomendación.'],
-    ['Quién los ve', 'Solo el equipo de la fundación y quien administra la plataforma. Tus documentos no son públicos y no se venden ni se comparten con otras empresas.'],
-    ['Dónde se guardan', 'En servidores en Estados Unidos, y los correos salen por un servicio externo de envío. Al aceptar, autorizas que tus datos se guarden y se envíen fuera de la República Dominicana para esto.'],
-    ['Tus derechos', `Puedes pedir ver, corregir o borrar tus datos cuando quieras${c ? ', escribiendo a ' + c : ', pidiéndoselo a la fundación por sus canales oficiales'}. Si los borras, la fundación ya no podrá revisar tu postulación.`],
-    ['Si tienes menos de 18 años', 'Tu padre, tu madre o tu tutor tiene que autorizarlo. Te pediremos su nombre y cómo contactarle.']
+  const contacto = c ? `escribiendo a ${c}` : 'pidiéndoselo a la fundación por sus canales oficiales';
+  return { version: TERMINOS_V, fecha: TERMINOS_FECHA, titulo: 'Términos y condiciones', secciones: [
+    ['1. Quién ofrece este sistema', 'La Fundación Impulsa tu Liderazgo RD ofrece este sistema de postulación y seguimiento del diplomado «Yo Emprendedor». TheRojas AI Agency lo construye y lo opera por encargo de la fundación, y solo usa los datos para que el sistema funcione.'],
+    ['2. Para qué sirve', 'Para postularte al diplomado, enviar tus documentos, seguir el estado de tu solicitud y, si te admiten, llevar tus notas, tu asistencia y tus cartas de recomendación.'],
+    ['3. Qué te pedimos', 'Que tus datos sean verdaderos y estén al día. Que los documentos que subas sean tuyos o tengas permiso para enviarlos. Que no subas datos de otras personas sin su permiso ni uses el sistema para algo distinto a postularte.'],
+    ['4. Postularte no garantiza la admisión', 'La fundación revisa cada postulación y decide quién entra. Enviar el formulario no te asegura un cupo.'],
+    ['5. Qué datos recogemos', 'Tu nombre, correo, teléfono, provincia, centro educativo, modalidad, por qué quieres el diplomado y los documentos que subas. Si eres menor de edad, también el nombre y el contacto de tu padre, madre o tutor. Si te admiten, tus notas, tu asistencia y tus cartas.'],
+    ['6. Para qué los usamos y quién los ve', 'Solo para el diplomado: revisar tu postulación, escribirte sobre ella y darte seguimiento. Los ve el equipo de la fundación y quien opera el sistema. No se venden ni se dan a otras empresas para publicidad.'],
+    ['7. Dónde se guardan', 'En servidores en Estados Unidos. Los correos salen por un servicio externo de envío. Al aceptar, autorizas que tus datos se guarden y se envíen fuera de la República Dominicana para esto.'],
+    ['8. Cuánto tiempo y cómo borrarlos', `Se guardan mientras la fundación los necesite para el diplomado. Puedes pedir verlos, corregirlos o borrarlos cuando quieras, ${contacto}. Si los borras antes de que termine el proceso, la fundación ya no podrá revisar tu postulación.`],
+    ['9. Si tienes menos de 18 años', 'Tu padre, tu madre o tu tutor tiene que autorizar tu postulación. Por eso te pedimos su nombre, su parentesco y cómo contactarle.'],
+    ['10. Correos y avisos', `Te escribiremos sobre tu postulación y, si te admiten, cuando tu nota o tu asistencia bajen del mínimo. Si no quieres recibir esos correos, puedes pedirlo ${contacto}.`],
+    ['11. Si el sistema falla', 'Es una versión de prueba: puede cambiar, detenerse o reiniciarse. Guarda una copia de tus documentos. Si algo se pierde, la fundación te avisará cómo enviarlo de nuevo. Nada de esto limita los derechos que te da la ley.'],
+    ['12. Cambios a estos términos', 'Cada versión lleva un número y una fecha. Si cambian en algo importante, te pediremos que los aceptes de nuevo.'],
+    ['13. Ley que aplica', 'Estos términos se rigen por las leyes de la República Dominicana, entre ellas la Ley 172-13 sobre protección de datos personales y la Ley 136-03 sobre niños, niñas y adolescentes.'],
+    ['14. Contacto', c ? `Para cualquier pregunta sobre estos términos o tus datos, escribe a ${c}.` : 'Para cualquier pregunta sobre estos términos o tus datos, comunícate con la fundación por sus canales oficiales.']
   ] };
 }
-const avisoTexto = () => { const v = aviso(); return v.titulo + '\n' + v.puntos.map(([t, x]) => `${t}: ${x}`).join('\n'); };
+const avisoTexto = () => { const t = terminos(); return `${t.titulo} · ${t.version} · ${t.fecha}\n` + t.secciones.map(([a, b]) => `${a}\n${b}`).join('\n\n'); };
+const EQUIPO_V = 'equipo-v1-2026-12-23';
+const EQUIPO_TEXTO = 'Me comprometo a mantener en reserva los datos de postulantes, estudiantes y contactos; a usarlos solo para el trabajo de la fundación; a no copiarlos ni compartirlos fuera de ella; a no compartir el código de acceso, y a avisar a la fundación si creo que alguien los vio sin permiso.';
 // Valida la aceptación que manda el formulario y devuelve lo que se guarda en la ficha, o un error.
 function leerConsent(raw) {
   const c = raw && typeof raw === 'object' ? raw : {};
-  if (c.acepta !== true) return { error: 'Para enviar tu postulación tienes que leer y aceptar el aviso de datos.' };
+  if (c.acepta !== true) return { error: 'Para enviar tu postulación tienes que aceptar los Términos y condiciones.' };
   if (c.mayor !== true && c.mayor !== false) return { error: 'Dinos si tienes 18 años o más.' };
-  const out = { version: AVISO_V, fecha: new Date().toISOString(), texto: avisoTexto(), mayor: c.mayor };
+  const out = { version: TERMINOS_V, fecha: new Date().toISOString(), texto: avisoTexto(), mayor: c.mayor };
   if (!c.mayor) {
     const t = c.tutor && typeof c.tutor === 'object' ? c.tutor : {};
     const tutor = { nombre: clip(t.nombre, 80), parentesco: clip(t.parentesco, 30), contacto: clip(t.contacto, 100) };
     if (tutor.nombre.length < 3 || !tutor.parentesco || tutor.contacto.length < 6) return { error: 'Como tienes menos de 18 años, escribe el nombre, el parentesco y el teléfono o correo de tu padre, madre o tutor.' };
-    if (c.tutorAutoriza !== true) return { error: 'Confirma que tu padre, madre o tutor leyó el aviso y te autorizó.' };
+    if (c.tutorAutoriza !== true) return { error: 'Confirma que tu padre, madre o tutor leyó los términos y te autorizó.' };
     out.tutor = tutor; out.tutorAutoriza = true;
   }
   return { consent: out };
@@ -186,7 +198,7 @@ async function mailSeed() {
 // Las postulaciones de ejemplo (inventadas) quedan marcadas como autorizadas, para que el panel señale solo las reales sin autorización.
 async function consentSeed() {
   if (await store.get('config', 'consentseed')) return;
-  for (const a of await store.list('apps')) if (a.ejemplo && !a.consent) { a.consent = { version: AVISO_V, fecha: new Date().toISOString(), texto: 'Registro de ejemplo (inventado).', mayor: true, ejemplo: true }; await store.put('apps', a); }
+  for (const a of await store.list('apps')) if (a.ejemplo && !a.consent) { a.consent = { version: TERMINOS_V, fecha: new Date().toISOString(), texto: 'Registro de ejemplo (inventado).', mayor: true, ejemplo: true }; await store.put('apps', a); }
   await store.put('config', { id: 'consentseed', v: 1 });
 }
 
@@ -213,7 +225,8 @@ async function handle(req, res) {
     if (url.searchParams.has('descargar')) h['content-disposition'] = 'attachment; filename="qr-postulacion-impulsa.svg"';
     res.writeHead(200, h); return res.end(svg);
   }
-  if (req.method === 'GET' && p === '/api/public/config') return send(res, 200, { docs: await reqDocs(), aviso: aviso() });
+  if (req.method === 'GET' && (p === '/terminos' || p === '/terminos/')) { res.writeHead(302, { location: '/#terminos' }); return res.end(); }
+  if (req.method === 'GET' && p === '/api/public/config') return send(res, 200, { docs: await reqDocs(), terminos: terminos(), equipo: { version: EQUIPO_V, texto: EQUIPO_TEXTO } });
 
   // ----- público: postulantes -----
   if (req.method === 'POST' && p === '/api/public/apply') {
@@ -251,14 +264,14 @@ async function handle(req, res) {
       await store.put('apps', a);
     } else if (p === '/api/public/consent' && req.method === 'POST') {
       // Para postulaciones que entraron antes del aviso: la persona lo acepta desde «Mi solicitud».
-      if (a.consent && a.consent.version) return send(res, 400, { error: 'Ya aceptaste el aviso de datos.' });
+      if (a.consent && a.consent.version) return send(res, 400, { error: 'Ya aceptaste los Términos y condiciones.' });
       const cs = leerConsent(b.consent); if (cs.error) return send(res, 400, { error: cs.error });
       a.consent = cs.consent;
-      a.log.push({ f: iso(new Date()), tx: 'Gracias. Quedó guardada tu autorización para el uso de tus datos.' });
+      a.log.push({ f: iso(new Date()), tx: 'Gracias. Quedó guardada tu aceptación de los Términos y condiciones.' });
       await store.put('apps', a);
     } else if (p === '/api/public/docs' && req.method === 'POST') {
       if (limited(req)) return send(res, 429, { error: 'Demasiados envíos seguidos.' });
-      if (!(a.consent && a.consent.version)) return send(res, 400, { error: 'Antes de subir documentos, acepta el aviso de datos que está en esta pantalla.' });
+      if (!(a.consent && a.consent.version)) return send(res, 400, { error: 'Antes de subir documentos, acepta los Términos y condiciones que están en esta pantalla.' });
       const strs = {}; if (b.docs && typeof b.docs === 'object' && !Array.isArray(b.docs)) for (const [k, v] of Object.entries(b.docs)) if (typeof v === 'string') strs[k] = v;
       const nuevos = Object.assign(cleanDocs(strs), await saveFiles(a, b.docs));
       const malos = a._malos; delete a._malos;
@@ -303,6 +316,13 @@ async function handle(req, res) {
     if (req.method === 'POST' && p === '/api/team/reset') {
       await store.clear(); await seed(); await mailSeed(); await consentSeed();
       return send(res, 200, { ok: true });
+    }
+    if (req.method === 'POST' && p === '/api/team/acepto') {
+      const b = await body(req).catch(() => null); const nombre = clip(b && b.nombre, 80);
+      if (nombre.length < 3 || !b || b.acepta !== true) return send(res, 400, { error: 'Escribe tu nombre y marca el compromiso.' });
+      const r = { id: uid() + uid(), nombre, version: EQUIPO_V, texto: EQUIPO_TEXTO, fecha: new Date().toISOString() };
+      await store.put('teamterms', r);
+      return send(res, 200, { ok: true, version: EQUIPO_V });
     }
     if (req.method === 'POST' && p === '/api/team/mail/check') {
       await mail.revisarTodo();

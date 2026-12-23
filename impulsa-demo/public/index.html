@@ -414,8 +414,8 @@ function afterPaint(root){
 
 const STU=['inicio','postular','mi-estado'];
 const TEAM=['hoy','postulaciones','estudiantes','reportes','crm','correos'];
-const TAB={inicio:'Inicio',postular:'Postularme','mi-estado':'Mi solicitud',hoy:'Hoy',postulaciones:'Postulaciones',estudiantes:'Estudiantes',reportes:'Reportes',crm:'Contactos (CRM)',correos:'Correos'};
-const TABI={inicio:'home',postular:'form','mi-estado':'track',hoy:'sun',postulaciones:'inbox',estudiantes:'grad',reportes:'chart',crm:'users',correos:'mail'};
+const TAB={inicio:'Inicio',postular:'Postularme','mi-estado':'Mi solicitud',hoy:'Hoy',postulaciones:'Postulaciones',estudiantes:'Estudiantes',reportes:'Reportes',crm:'Contactos (CRM)',correos:'Correos',terminos:'Términos'};
+const TABI={inicio:'home',postular:'form','mi-estado':'track',hoy:'sun',postulaciones:'inbox',estudiantes:'grad',reportes:'chart',crm:'users',correos:'mail',terminos:'doc'};
 const route=()=>{const h=location.hash.slice(1);return TAB[h]?h:'inicio'};
 function moveInd(){const a=document.querySelector('#tabs a.on'),i=$('tind');if(!a||!i)return;i.style.width=a.offsetWidth+'px';i.style.transform=`translateX(${a.offsetLeft}px)`;const p=a.parentElement;if(p&&p.scrollWidth>p.clientWidth&&(a.offsetLeft<p.scrollLeft||a.offsetLeft+a.offsetWidth>p.scrollLeft+p.clientWidth))p.scrollLeft=a.offsetLeft-12}
 addEventListener('resize',moveInd);
@@ -428,9 +428,10 @@ async function render(){
  moveInd();
  if(isTeam){
   if(!team)return login();
+  const eq=(await cfg()).equipo;if(eq&&LS.get('itl-team-ok')!==eq.version)return compromiso(eq);
   if(!S){loading('Cargando el panel… Si la demo estuvo dormida, la primera vez puede tardar hasta un minuto.');try{await loadTeam()}catch(e){if(e.status===401){team=null;LS.del('itl-team');return login('Ese código no es correcto.')}show(`<div class="card">${empty('refresh',esc(e.message))}<div class="row" style="justify-content:center"><button id="rt">${ic('refresh')}Intentar de nuevo</button></div></div>`);$('rt').onclick=render;return}return render()}
  }
- ({inicio,postular,'mi-estado':miEstado,hoy,postulaciones,estudiantes,reportes,crm,correos})[r]();
+ ({inicio,postular,'mi-estado':miEstado,hoy,postulaciones,estudiantes,reportes,crm,correos,terminos})[r]();
 }
 
 /* ---------- vista postulante ---------- */
@@ -468,21 +469,24 @@ function inicio(){
 }
 const FIELDS=['nombre','correo','tel','ocupacion','motivo'];
 /* ---------- aviso de datos y autorización ---------- */
-function avisoHTML(av){if(!av)return'';return`<div class="aviso" style="border:1px solid rgba(63,224,207,.3);border-radius:14px;padding:14px 16px;margin-bottom:6px"><h3 style="margin:0;display:flex;gap:8px;align-items:center">${ic('shield',20)}${esc(av.titulo)}</h3><dl>${av.puntos.map(([t,x])=>`<div><dt>${esc(t)}</dt><dd>${esc(x)}</dd></div>`).join('')}</dl><p class="tiny mut" style="margin-top:10px">Aviso ${esc(av.version)} · Borrador para revisión de la fundación.</p></div>`}
+function avisoHTML(){return`<div class="aviso" style="border:1px solid rgba(63,224,207,.3);border-radius:14px;padding:12px 16px;margin-bottom:6px"><p class="small" style="margin:0;display:flex;gap:8px;align-items:flex-start"><span style="color:var(--cy);flex:none">${ic('shield',18)}</span><span>Tus datos los recibe la Fundación Impulsa tu Liderazgo RD solo para el diplomado. Se guardan en servidores en Estados Unidos y no se venden. Antes de enviar, lee los <a href="#terminos" data-terms>Términos y condiciones</a>.</span></p></div>`}
+function terminosHTML(t){if(!t)return'<p class="mut small">Cargando…</p>';return`<h2 style="margin-top:0">${esc(t.titulo)}</h2><p class="tiny mut">Versión ${esc(t.version)} · ${esc(t.fecha)} · Borrador pendiente de aprobación de la fundación.</p>${t.secciones.map(([a,b])=>`<h3 style="margin:18px 0 4px">${esc(a)}</h3><p class="small" style="margin:0;line-height:1.6">${esc(b)}</p>`).join('')}`}
+function terminos(){show(`<div class="card" style="max-width:720px;margin:0 auto" id="terms"><p class="mut small">Cargando…</p></div>`);cfg().then(c=>{const x=$('terms');if(!x)return;x.innerHTML=terminosHTML(c.terminos)+`<div class="row" style="margin-top:22px"><a class="btn" href="#postular">${ic('form')}Ir al formulario</a></div>`})}
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-terms]');if(!a)return;e.preventDefault();cfg().then(c=>sheet(terminosHTML(c.terminos),!$('sheet').hidden))});
 function edadHTML(){return`<label>¿Tienes 18 años o más?</label><div class="radios"><label class="chk"><input type="radio" name="mayor" value="si"> Sí</label><label class="chk"><input type="radio" name="mayor" value="no"> No, soy menor de edad</label></div>
  <div id="tutBox" hidden><h3 style="margin:18px 0 2px">Tu padre, madre o tutor</h3><p class="tiny mut">Como eres menor de edad, la persona que te cuida tiene que autorizar tu postulación.</p>
   <label for="tutn">Nombre completo</label><input id="tutn" maxlength="80" autocomplete="off">
   <label for="tutp">Parentesco</label><select id="tutp"><option value="">Elige…</option><option>Madre</option><option>Padre</option><option>Tutor o tutora legal</option><option>Otro familiar a cargo</option></select>
   <label for="tutc">Teléfono o correo</label><input id="tutc" maxlength="100" autocomplete="off" placeholder="809-000-0000">
-  <label class="chk"><input type="checkbox" id="tutok"> Mi padre, madre o tutor leyó este aviso y me autorizó a postularme.</label></div>
- <label class="chk" style="margin-top:16px"><input type="checkbox" id="acepta"> Leí el aviso y acepto que la fundación use mis datos y documentos como dice ahí.</label>`}
+  <label class="chk"><input type="checkbox" id="tutok"> Mi padre, madre o tutor leyó los Términos y condiciones y me autorizó a postularme.</label></div>
+ <label class="chk" style="margin-top:16px"><input type="checkbox" id="acepta"> <span>Leí y acepto los <a href="#terminos" data-terms>Términos y condiciones</a>.</span></label>`}
 function bindEdad(root){root.querySelectorAll('input[name=mayor]').forEach(r=>r.onchange=()=>{$('tutBox').hidden=root.querySelector('input[name=mayor]:checked')?.value!=='no'})}
 function leerConsent(root){const m=root.querySelector('input[name=mayor]:checked');const c={acepta:$('acepta').checked,mayor:m?m.value==='si':null};
  if(c.mayor===null)return{error:'Dinos si tienes 18 años o más.',foco:root.querySelector('input[name=mayor]')};
  if(!c.mayor){c.tutor={nombre:$('tutn').value.trim(),parentesco:$('tutp').value,contacto:$('tutc').value.trim()};c.tutorAutoriza=$('tutok').checked;
   if(c.tutor.nombre.length<3||!c.tutor.parentesco||c.tutor.contacto.length<6)return{error:'Escribe el nombre, el parentesco y el teléfono o correo de tu padre, madre o tutor.',foco:$(c.tutor.nombre.length<3?'tutn':!c.tutor.parentesco?'tutp':'tutc')};
-  if(!c.tutorAutoriza)return{error:'Confirma que tu padre, madre o tutor leyó el aviso y te autorizó.',foco:$('tutok')}}
- if(!c.acepta)return{error:'Para enviar, marca que leíste y aceptas el aviso de datos.',foco:$('acepta')};
+  if(!c.tutorAutoriza)return{error:'Confirma que tu padre, madre o tutor leyó los términos y te autorizó.',foco:$('tutok')}}
+ if(!c.acepta)return{error:'Para enviar, marca que aceptas los Términos y condiciones.',foco:$('acepta')};
  return{consent:c}}
 function postular(){
  const d=ui.draft;
@@ -503,13 +507,13 @@ function postular(){
   <label for="modalidad">Modalidad</label><select id="modalidad">${['Técnico-Profesional','Artes','PREPARA','Otra'].map(p=>`<option>${p}</option>`).join('')}</select>
   <label for="motivo">¿Por qué quieres hacer el diplomado? <span>(2 o 3 líneas)</span></label><textarea id="motivo" required maxlength="1200" placeholder="Qué te gustaría lograr y qué proyecto te gustaría hacer…"></textarea>
   <div id="docsBox"></div>
-  <h3 style="margin:22px 0 2px">Autorización</h3>${edadHTML()}
+  <h3 style="margin:22px 0 2px">Términos y autorización</h3>${edadHTML()}
   <p id="err" class="err" hidden></p>
   <div class="row" style="margin-top:12px"><button type="submit" id="send" style="flex:1">${ic('send')}<span>Enviar postulación</span></button></div>
  </form></div>`);
  for(const k of['nombre','correo','tel','provincia','ocupacion','modalidad','motivo'])if(d[k])$(k).value=d[k];
  bindEdad($('f'));
- cfg().then(c=>{const ab=$('avisoBox');if(ab)ab.innerHTML=avisoHTML(c.aviso);const box=$('docsBox');if(!box)return;box.innerHTML=`<h3 style="margin:22px 0 2px">Documentos</h3><p class="tiny mut">Si no los tienes a mano, puedes enviarlos después desde «Mi solicitud». Sube un PDF o una foto de hasta 3 MB. Solo el equipo de la fundación puede verlos.</p>`+(c.docs.length?c.docs.map((n,i)=>`<label for="doc${i}">${esc(n)}</label><input id="doc${i}" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" data-doc="${esc(n)}">`).join(''):`<label for="doc0">Documento <span>(opcional)</span></label><input id="doc0" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" data-doc="Documento 1">`)});
+ cfg().then(c=>{const ab=$('avisoBox');if(ab)ab.innerHTML=avisoHTML();const box=$('docsBox');if(!box)return;box.innerHTML=`<h3 style="margin:22px 0 2px">Documentos</h3><p class="tiny mut">Si no los tienes a mano, puedes enviarlos después desde «Mi solicitud». Sube un PDF o una foto de hasta 3 MB. Solo el equipo de la fundación puede verlos.</p>`+(c.docs.length?c.docs.map((n,i)=>`<label for="doc${i}">${esc(n)}</label><input id="doc${i}" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" data-doc="${esc(n)}">`).join(''):`<label for="doc0">Documento <span>(opcional)</span></label><input id="doc0" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" data-doc="Documento 1">`)});
  const meter=()=>{const n=FIELDS.filter(k=>$(k).value.trim()).length;$('meter').style.width=(n/FIELDS.length*100)+'%';$('meterT').textContent=n===FIELDS.length?'Todo listo para enviar':`${n} de ${FIELDS.length} datos completos`;FIELDS.forEach(k=>$(k).classList.toggle('okf',!!$(k).value.trim()))};
  meter();
  $('f').addEventListener('input',e=>{if(e.target.id&&e.target.type!=='file'){ui.draft[e.target.id]=e.target.value;LS.set('itl-draft',ui.draft);meter()}});
@@ -542,7 +546,7 @@ async function miEstado(){
   <div class="track" aria-label="Avance de tu solicitud"><span class="fill" data-fill="${idx/3*75}%"></span>${steps.map(([t,i],k)=>`<div class="${k<=idx&&!(no&&k===2)?'done':''} ${k===idx&&k<3&&!no?'cur':''} ${no&&k===2?'no':''}"><i>${ic(i)}</i>${t}</div>`).join('')}</div>
   ${a.estado==='recibida'||a.estado==='revision'?`<div class="row" style="margin-top:16px"><span class="live sp"><span class="dot"></span>El equipo de la fundación ya puede ver tu solicitud. Vuelve aquí para ver cómo avanza.</span><button class="plain sm" id="rf">${ic('refresh')}Actualizar</button></div>`:''}
  </div>
- ${!a.autorizado?`<div class="card" style="--i:1;margin-top:20px;border-color:rgba(246,183,92,.35)" id="autCard"><h3 style="margin:0 0 4px"><span class="late">Falta tu autorización</span></h3><p class="small mut">Tu postulación entró antes de que pidiéramos esta autorización. Léela y acéptala para que la fundación pueda seguir con tu solicitud.</p><div id="avisoMi"></div>${edadHTML()}<p id="auterr" class="err" hidden></p><div style="margin-top:14px"><button id="autsend">${ic('check')}Guardar mi autorización</button></div></div>`:''}
+ ${!a.autorizado?`<div class="card" style="--i:1;margin-top:20px;border-color:rgba(246,183,92,.35)" id="autCard"><h3 style="margin:0 0 4px"><span class="late">Falta que aceptes los términos</span></h3><p class="small mut">Tu postulación entró antes de que pidiéramos aceptar los Términos y condiciones. Acéptalos para que la fundación pueda seguir con tu solicitud.</p><div id="avisoMi"></div>${edadHTML()}<p id="auterr" class="err" hidden></p><div style="margin-top:14px"><button id="autsend">${ic('check')}Guardar mi aceptación</button></div></div>`:''}
  ${Object.keys(a.docs||{}).length?`<div class="card" style="--i:1;margin-top:20px"><h3 style="display:flex;gap:8px;align-items:center">${ic('doc',20)}Tus documentos</h3><p class="small mut">Si enviaste algo por error, quítalo con la X y vuelve a subirlo.</p><div class="docs">${Object.entries(a.docs).map(([k,v])=>`<div class="ok">${ic('check')}<span class="sp"><b>${esc(k)}</b><br><span class="mut tiny">${esc(v)}</span></span><button class="plain sm" data-del="${esc(k)}" aria-label="Quitar ${esc(k)}" title="Quitar">${ic('x')}</button></div>`).join('')}</div></div>`:''}
  ${faltan(a).length&&a.autorizado?`<div class="card" style="--i:1;margin-top:20px;border-color:rgba(246,183,92,.35)"><h3 style="display:flex;gap:8px;align-items:center"><span class="late">${ic('doc',20)}</span>Te faltan documentos</h3><p class="small mut">Súbelos aquí para completar tu postulación. Sube un PDF o una foto de hasta 3 MB. Solo el equipo de la fundación puede verlos.</p>${faltan(a).map((n,i)=>`<label for="fd${i}">${esc(n)}</label><input id="fd${i}" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" data-doc="${esc(n)}">`).join('')}<p id="fderr" class="err" hidden></p><div style="margin-top:14px"><button id="fdsend">${ic('send')}Enviar documentos</button></div></div>`:''}
  <div style="--i:1;margin-top:24px"><h3>Mensajes que te llegaron</h3>
@@ -557,8 +561,8 @@ async function miEstado(){
   </div>`:''}
  </div>`);
  if($('rf'))$('rf').onclick=render;
- if($('autCard')){const card=$('autCard');bindEdad(card);cfg().then(c=>{const x=$('avisoMi');if(x)x.innerHTML=avisoHTML(c.aviso)});
-  $('autsend').onclick=async()=>{const er=$('auterr');er.hidden=true;const cs=leerConsent(card);if(cs.error){er.hidden=false;er.textContent=cs.error;if(cs.foco)cs.foco.focus();return}const b=$('autsend');b.disabled=true;b.innerHTML='<span class="spin"></span>Guardando…';try{await api('/api/public/consent',{method:'POST',body:JSON.stringify({...mine,consent:cs.consent})});toast('Autorización guardada');render()}catch(e){er.hidden=false;er.textContent=e.message;b.disabled=false;b.innerHTML=ic('check')+'Guardar mi autorización'}}}
+ if($('autCard')){const card=$('autCard');bindEdad(card);{const x=$('avisoMi');if(x)x.innerHTML=avisoHTML()}
+  $('autsend').onclick=async()=>{const er=$('auterr');er.hidden=true;const cs=leerConsent(card);if(cs.error){er.hidden=false;er.textContent=cs.error;if(cs.foco)cs.foco.focus();return}const b=$('autsend');b.disabled=true;b.innerHTML='<span class="spin"></span>Guardando…';try{await api('/api/public/consent',{method:'POST',body:JSON.stringify({...mine,consent:cs.consent})});toast('Aceptación guardada');render()}catch(e){er.hidden=false;er.textContent=e.message;b.disabled=false;b.innerHTML=ic('check')+'Guardar mi aceptación'}}}
  V.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{b.disabled=true;b.innerHTML='<span class="spin"></span>';try{await api('/api/public/docs',{method:'POST',body:JSON.stringify({...mine,borrar:b.dataset.del})});toast('Documento quitado. Ya puedes subirlo de nuevo.');render()}catch(e){toast(e.message);b.disabled=false;b.innerHTML=ic('x')}});
  if($('fdsend'))$('fdsend').onclick=async()=>{let docs;try{docs=await collectDocs(V)}catch(x){const e=$('fderr');e.hidden=false;e.textContent=x.message;return}if(!Object.keys(docs).length){const e=$('fderr');e.hidden=false;e.textContent='Elige al menos un archivo.';return}const b=$('fdsend');b.disabled=true;b.innerHTML='<span class="spin"></span>Enviando…';try{await api('/api/public/docs',{method:'POST',body:JSON.stringify({...mine,docs})});burst();toast('Documentos enviados');render()}catch(e){toast(e.message);b.disabled=false;b.innerHTML=ic('send')+'Enviar documentos'}};
  if($('pedir'))$('pedir').onclick=async()=>{const b=$('pedir');b.disabled=true;b.innerHTML='<span class="spin"></span>Enviando…';try{await api('/api/public/letter',{method:'POST',body:JSON.stringify({...mine,para:$('para').value})});toast('Solicitud enviada al equipo');render()}catch(e){toast(e.message);b.disabled=false;b.innerHTML=ic('doc')+'Pedir carta'}};
@@ -593,6 +597,15 @@ function login(msg){
  <div style="margin-top:16px"><button id="lb" style="width:100%">${ic('arrow')}Entrar</button></div></form></div>`);
  $('lg').onsubmit=async e=>{e.preventDefault();const c=$('code').value.trim();if(!c)return;team=c;const b=$('lb');b.disabled=true;b.innerHTML='<span class="spin"></span>Entrando…';
   try{await loadTeam();LS.set('itl-team',c);toast('Bienvenido al panel');render()}catch(x){team=null;b.disabled=false;b.innerHTML=ic('arrow')+'Entrar';const l=$('lerr');l.hidden=false;l.textContent=x.status===401?'Ese código no es correcto.':x.message;const f=$('lgc');f.classList.remove('shake');void f.offsetWidth;f.classList.add('shake')}};
+}
+function compromiso(eq){
+ show(`<div class="card hl" style="max-width:520px;margin:20px auto 0"><div class="lockico">${ic('shield')}</div><h2>Antes de entrar</h2><p class="small mut">El panel tiene datos de postulantes, muchos menores de edad. Esto se pide una vez en cada teléfono o computadora.</p>
+ <div class="msg cy" style="margin-top:12px"><small>Compromiso del equipo</small>${esc(eq.texto)}</div>
+ <label for="eqn">Tu nombre</label><input id="eqn" maxlength="80" autocomplete="name">
+ <label class="chk"><input type="checkbox" id="eqok"> Acepto este compromiso.</label>
+ <p id="eqerr" class="err" hidden></p><div style="margin-top:14px"><button id="eqb" style="width:100%">${ic('check')}Aceptar y entrar</button></div></div>`);
+ $('eqb').onclick=async()=>{const n=$('eqn').value.trim(),er=$('eqerr');er.hidden=true;if(n.length<3||!$('eqok').checked){er.hidden=false;er.textContent='Escribe tu nombre y marca que aceptas.';return}const b=$('eqb');b.disabled=true;b.innerHTML='<span class="spin"></span>Guardando…';
+  try{await api('/api/team/acepto',{method:'POST',body:JSON.stringify({nombre:n,acepta:true})});LS.set('itl-team-ok',eq.version);toast('Gracias. Ya puedes usar el panel.');render()}catch(e){if(e.status===401){team=null;LS.del('itl-team');return login('Ese código no es correcto.')}er.hidden=false;er.textContent=e.message;b.disabled=false;b.innerHTML=ic('check')+'Aceptar y entrar'}};
 }
 const save=async(kind,obj,msg)=>{try{await put(kind,obj);if(msg)toast(msg)}catch(e){toast('No se guardó: '+e.message)}};
 async function setEstado(a,e){
@@ -669,7 +682,7 @@ function postulaciones(){
  ${S.guardado==='memoria'?`<div class="msg am"><small>Aviso</small>El servidor está guardando en memoria; si se reinicia, se pierden las postulaciones nuevas.</div>`:''}
  ${S.apps.some(a=>a.docsNuevos)?`<div class="msg cy"><small>${ic('doc',12)} Documentos nuevos</small>${S.apps.filter(a=>a.docsNuevos).map(a=>esc(a.nombre)).join(', ')} envió documentos que faltaban.</div>`:''}
  ${nuevas.length?`<div class="msg cy"><small>${ic('inbox',12)} Aviso al equipo</small>${nuevas.length===1?'Entró una solicitud nueva':'Entraron '+nuevas.length+' solicitudes nuevas'}: ${nuevas.map(a=>esc(a.nombre)).join(', ')}.</div>`:''}
- ${S.apps.filter(x=>!x.consent).length?`<div class="msg am"><small>${ic('shield',12)} Autorización de datos</small>${S.apps.filter(x=>!x.consent).length} postulaci${S.apps.filter(x=>!x.consent).length>1?'ones no tienen':'ón no tiene'} autorización registrada. Entraron antes del aviso; al abrir «Mi solicitud», la persona ve el aviso y puede aceptarlo.</div>`:''}
+ ${S.apps.filter(x=>!x.consent).length?`<div class="msg am"><small>${ic('shield',12)} Autorización de datos</small>${S.apps.filter(x=>!x.consent).length} postulaci${S.apps.filter(x=>!x.consent).length>1?'ones no tienen':'ón no tiene'} autorización registrada. Entraron antes de los Términos y condiciones; al abrir «Mi solicitud», la persona los ve y puede aceptarlos.</div>`:''}
  <div class="kpis">${kpi(cnt('recibida'),'Recibidas','c1')}${kpi(cnt('revision'),'En revisión','c2')}${kpi(cnt('admitida'),'Admitidas','c3')}${kpi(cnt('noadmitida'),'No admitidas','c4')}</div>
  <div class="chips">${['todas',...Object.keys(ESTADOS)].map(k=>`<button data-f="${k}" class="${f===k?'on':''}">${k==='todas'?'Todas':ESTADOS[k]}</button>`).join('')}</div>
  <div class="list st">${list.map((a,i)=>`<button class="item ${a.visto?'':'new'}" data-a="${esc(a.id)}" style="--i:${Math.min(i,10)}">${av(a.nombre)}<span class="t"><b>${esc(a.nombre)}${ej(a)}</b><span class="mut small">${esc(a.provincia)} · ${fdate(a.fecha)}${a.visto?'':' · <span class="newdot"><span class="dot"></span>nueva</span>'}</span>${a.consent?'':`<span class="chipw" style="margin-top:4px">${ic('shield',12)} Sin autorización</span>`}${faltan(a).length&&a.estado!=='noadmitida'?`<span class="chipw" style="margin-top:4px">${ic('doc',12)} Faltan ${faltan(a).length} documento${faltan(a).length>1?'s':''}</span>`:''}</span>${pill(a.estado)}</button>`).join('')||empty('inbox','No hay postulaciones en este estado.')}</div>`);
@@ -685,7 +698,8 @@ function openApp(id,stay){
  sheet(`<div class="row" style="margin-bottom:6px">${av(a.nombre)}<div class="sp"><h2 style="margin:0">${esc(a.nombre)}${ej(a)}</h2><p class="mut small" style="margin:0">Postuló el ${fdate(a.fecha)}</p></div></div>
  <p style="margin-top:12px">${pill(a.estado)}</p>
  <div class="info">${[['mail',a.correo],['phone',a.tel],['pin',a.provincia],['brief',a.ocupacion],...(a.modalidad?[['grad','Modalidad '+a.modalidad]]:[])].map(([i,v])=>`<div>${ic(i)}<span>${esc(v)}</span></div>`).join('')}</div>
- <h3>Autorización de datos</h3>${a.consent?`<div class="msg cy"><small>${ic('shield',12)} Aceptó el aviso ${esc(a.consent.version)}</small>El ${esc(hora(a.consent.fecha))}. ${a.consent.mayor?'Declaró ser mayor de edad.':`Menor de edad, autorizado(a) por ${esc(a.consent.tutor?.nombre||'')} (${esc(a.consent.tutor?.parentesco||'')}, ${esc(a.consent.tutor?.contacto||'')}).`}</div>`:`<div class="msg am"><small>${ic('shield',12)} Sin autorización</small>Esta postulación entró antes del aviso de datos. Cuando la persona abra «Mi solicitud» verá el aviso para aceptarlo. Hasta entonces no puede subir más documentos.</div>`}
+ <h3>Autorización de datos</h3>${a.consent?`<div class="msg cy"><small>${ic('shield',12)} Aceptó los términos ${esc(a.consent.version)}</small>El ${esc(hora(a.consent.fecha))}. ${a.consent.mayor?'Declaró ser mayor de edad.':`Menor de edad, autorizado(a) por ${esc(a.consent.tutor?.nombre||'')} (${esc(a.consent.tutor?.parentesco||'')}, ${esc(a.consent.tutor?.contacto||'')}).`}</div>`:`<div class="msg am"><small>${ic('shield',12)} Sin autorización</small>Esta postulación entró antes de los Términos y condiciones. Cuando la persona abra «Mi solicitud» los verá para aceptarlos. Hasta entonces no puede subir más documentos.</div>`}
+ <label class="chk"><input type="checkbox" id="anc"${a.noCorreo?' checked':''}> No enviarle correos (lo pidió)</label>
  <h3>Por qué quiere el diplomado</h3><p>${esc(a.motivo)}</p>
  <h3>Documentos</h3><div class="docs">${Object.entries(docsOf(a)).map(([k,v])=>`<div class="ok" style="flex-wrap:wrap">${ic('check')}<span class="sp"><b>${esc(k)}</b><br><span class="mut tiny">${esc(v)}</span></span>${a.files&&a.files[k]?`<button class="plain sm" data-file="${esc(a.files[k].id)}">Ver</button><div class="fbox" style="flex-basis:100%"></div>`:'<span class="tiny mut">sin archivo</span>'}</div>`).join('')}${faltan(a).map(k=>`<div class="no">${ic('x')}<span><b>${esc(k)}</b><br><span class="tiny late">Falta · se le pidió automáticamente</span></span></div>`).join('')}${!Object.keys(docsOf(a)).length&&!faltan(a).length?'<p class="mut small">No subió documentos.</p>':''}</div>
  ${waLink(a.tel,'x')?`<a class="btn wa" style="width:100%;margin-top:6px" href="${esc(waLink(a.tel,waMsg(a)))}" target="_blank" rel="noopener" id="wab">${ic('wa')}${faltan(a).length?'Pedir documentos por WhatsApp':'Escribirle por WhatsApp'}</a><p class="tiny mut" style="margin-top:6px">Se abre tu WhatsApp con el mensaje ya escrito; tú solo lo envías.</p>`:''}
@@ -694,6 +708,7 @@ function openApp(id,stay){
  <h3 style="margin-top:18px">Mensajes que recibió la persona</h3><p class="mut small">Los ve en su pantalla de «Mi solicitud», y cada uno sale también por correo (mira la pestaña «Correos»).</p>
  ${a.log.slice().reverse().map(m=>`<div class="msg"><small>${fdate(m.f)}</small>${esc(m.tx)}</div>`).join('')}`,stay);
  $('sheetIn').querySelectorAll('[data-file]').forEach(b=>b.onclick=()=>openFile(b.dataset.file,b.nextElementSibling));
+ $('anc').onchange=async()=>{a.noCorreo=$('anc').checked;await save('apps',a,a.noCorreo?'No se le enviarán correos':'Volverá a recibir correos')};
  $('sheetIn').querySelectorAll('[data-e]').forEach(b=>b.onclick=async()=>{b.disabled=true;b.innerHTML='<span class="spin"></span>Guardando…';const e=b.dataset.e;try{await setEstado(a,e);if(e==='admitida')burst();toast(e==='admitida'?'Admitido(a) y matriculado(a) en Moodle (simulado)':'Estado actualizado y mensaje enviado')}catch(x){toast('No se guardó: '+x.message)}openApp(a.id,true)});
 }
 function estudiantes(){
@@ -719,10 +734,12 @@ function openStudent(id){
  <div class="row" style="margin-top:16px"><button id="mk">${ic('pen')}Preparar carta de recomendación</button><button class="ghost" id="rep">${ic('copy')}Copiar reporte del estudiante</button></div>
  <h3 style="margin-top:22px">Correo del estudiante</h3>
  <div class="row"><input id="sm" type="email" style="flex:1" maxlength="120" value="${esc(s.correo||appMail(s))}" placeholder="correo@ejemplo.com" aria-label="Correo del estudiante"><button class="plain" id="smg">${ic('check')}Guardar</button></div>
+ <label class="chk"><input type="checkbox" id="snc"${s.noCorreo?' checked':''}> No enviarle correos (lo pidió)</label>
  <h3 style="margin-top:22px">Probar un aviso</h3>
  <p class="mut small">Cambia una nota o la asistencia como si llegara de Moodle. Si queda por debajo del mínimo (nota ${mailCfg().nota}, asistencia ${mailCfg().asistencia}%), el sistema le escribe al estudiante. En modo prueba el correo solo va al correo de prueba.</p>
  <div class="grid3f">${s.notas.map((n,i)=>`<div><label for="sn${i}">${esc(n.curso)}</label><input id="sn${i}" type="number" min="0" max="100" inputmode="numeric" value="${n.nota??''}"></div>`).join('')}<div><label for="sa">Asistencia (%)</label><input id="sa" type="number" min="0" max="100" inputmode="numeric" value="${s.asistencia}"></div></div>
  <div style="margin-top:14px"><button class="ghost" id="sgv">${ic('refresh')}Guardar y revisar avisos</button></div>`);
+ $('snc').onchange=async()=>{s.noCorreo=$('snc').checked;await save('st',s,s.noCorreo?'No se le enviarán correos':'Volverá a recibir correos')};
  $('smg').onclick=async()=>{const v=$('sm').value.trim();if(v&&!okMail(v)){toast('Ese correo no se ve bien.');$('sm').focus();return}s.correo=v;await save('st',s,'Correo guardado');openStudent(id)};
  $('sgv').onclick=async()=>{const b=$('sgv');const num=x=>{const n=parseInt(x,10);return isNaN(n)?null:Math.min(100,Math.max(0,n))};s.notas.forEach((n,i)=>{n.nota=num($('sn'+i).value)});s.asistencia=num($('sa').value)??0;s.sync=iso(TODAY());b.disabled=true;b.innerHTML='<span class="spin"></span>Revisando…';const antes=(S.mails||[]).length?S.mails[0].id:'';await save('st',s);const nuevos=(S.mails||[]).findIndex(m=>m.id===antes);const n=antes?nuevos:(S.mails||[]).length;toast(n>0?`${n} aviso${n>1?'s':''} nuevo${n>1?'s':''} en «Correos»`:'Guardado. No hizo falta ningún aviso.');openStudent(id)};
  $('mk').onclick=async()=>{const l={id:uid(),sid:s.id,pidio:'',firmo:'',fecha:iso(TODAY()),estado:'borrador',entrega:'',texto:''};l.texto=letterText(s,'','');S.letters.unshift(l);await save('letters',l);openLetter(l.id)};
@@ -795,6 +812,7 @@ function openContact(id,stay){
  const c=S.contacts.find(x=>x.id===id);const ts=S.tasks.filter(t=>t.cid===id);
  sheet(`<div class="row">${av(c.nombre)}<div class="sp"><h2 style="margin:0">${esc(c.nombre)}${ej(c)}</h2><p class="mut small" style="margin:0">${esc(c.tipo)} · ${esc(c.nota)}</p></div></div>
  <label for="cm">Correo</label><div class="row"><input id="cm" type="email" style="flex:1" maxlength="120" value="${esc(c.correo||'')}" placeholder="correo@ejemplo.com"><button class="plain" id="cmg">${ic('check')}Guardar</button></div>
+ <label class="chk"><input type="checkbox" id="cnc"${c.noCorreo?' checked':''}> No enviarle correos (lo pidió)</label>
  <h3 style="margin-top:18px">Historial</h3>${c.hist.slice().reverse().map(h=>`<div class="msg"><small>${fdate(h.f)}</small>${esc(h.tx)}</div>`).join('')}
  <label for="hn">Anotar algo (llamada, reunión, correo)</label><div class="row"><input id="hn" style="flex:1" maxlength="300"><button id="ha">${ic('plus')}Anotar</button></div>
  <h3 style="margin-top:20px">Tareas</h3>${ts.map(t=>`<p class="small">${t.done?'Hecha · ':''}${esc(t.tx)} · ${fdate(t.vence)}${t.recordar?` · <span class="sim">${ic('mail',11)} recordatorio por correo</span>`:''}</p>`).join('')||'<p class="mut small">Sin tareas.</p>'}
@@ -802,6 +820,7 @@ function openContact(id,stay){
  <label class="chk"><input type="checkbox" id="trc"${c.tipo==='Donante'&&okMail(c.correo)?' checked':''}> Enviarle un recordatorio por correo a este contacto</label>
  <div id="trw"${c.tipo==='Donante'&&okMail(c.correo)?'':' hidden'}><label for="trt">Qué le recordamos <span>(lo lee el contacto)</span></label><input id="trt" maxlength="200" placeholder="Ej.: su aporte para las becas del trimestre"><p class="tiny mut" style="margin-top:6px">Le llega ${mailCfg().dias} día${mailCfg().dias===1?'':'s'} antes de la fecha y otra vez el mismo día si sigue pendiente.</p></div>
  <div style="margin-top:14px"><button class="ghost" id="tadd">${ic('plus')}Agregar tarea</button></div>`,stay);
+ $('cnc').onchange=async()=>{c.noCorreo=$('cnc').checked;await save('contacts',c,c.noCorreo?'No se le enviarán correos':'Volverá a recibir correos')};
  $('cmg').onclick=async()=>{const v=$('cm').value.trim();if(v&&!okMail(v)){toast('Ese correo no se ve bien.');$('cm').focus();return}c.correo=v;await save('contacts',c,'Correo guardado');openContact(id,true)};
  $('trc').onchange=()=>{$('trw').hidden=!$('trc').checked};
  $('ha').onclick=async()=>{const v=$('hn').value.trim();if(!v){$('hn').focus();return}c.hist.push({f:iso(TODAY()),tx:v});await save('contacts',c,'Anotado en el historial');openContact(id,true)};
@@ -812,7 +831,7 @@ function openContact(id,stay){
 const okMail=v=>/^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i.test(String(v||''));
 const mailCfg=()=>(S&&S.mailCfg)||{nota:70,asistencia:80,dias:3,avisos:{},prueba:'',modo:'prueba'};
 const appMail=s=>{const a=s.appId&&S.apps.find(x=>x.id===s.appId);return a?a.correo:''};
-const MEST={'simulado':['s-noadmitida','Simulado'],'enviado':['s-admitida','Enviado'],'enviado a prueba':['s-recibida','Enviado a prueba'],'error':['s-revision','Error'],'sin correo':['s-revision','Sin correo'],'pausado':['s-revision','Pausado']};
+const MEST={'simulado':['s-noadmitida','Simulado'],'enviado':['s-admitida','Enviado'],'enviado a prueba':['s-recibida','Enviado a prueba'],'error':['s-revision','Error'],'sin correo':['s-revision','Sin correo'],'pausado':['s-revision','Pausado'],'no desea correos':['s-noadmitida','No desea correos']};
 const hora=t=>{try{return new Date(t).toLocaleString('es-DO',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}catch(e){return t}};
 function correos(){
  const c=mailCfg(),inf=S.mailInfo||{},ms=S.mails||[];

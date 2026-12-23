@@ -48,21 +48,21 @@ module.exports = function makeMail({ store, uid, iso }) {
     return `<div style="background:#eef4fb;padding:28px 12px;font-family:Arial,Helvetica,sans-serif"><div style="max-width:560px;margin:0 auto;background:#fff;border-radius:12px;padding:28px 26px;color:#161b33;font-size:15px;line-height:1.55">`
       + `<p style="margin:0 0 18px;font-weight:bold;color:#1a6ed6">Fundación Impulsa tu Liderazgo RD</p>${parr}`
       + (enlace ? `<p style="margin:18px 0 0"><a href="${escH(enlace)}" style="background:#1a6ed6;color:#fff;text-decoration:none;padding:11px 18px;border-radius:8px;display:inline-block">Ver en la plataforma</a></p>` : '')
-      + `</div><p style="max-width:560px;margin:12px auto 0;color:#6b7690;font-size:12px;text-align:center">Correo automático de la demo del diplomado «Yo Emprendedor».</p></div>`;
+      + `</div><p style="max-width:560px;margin:12px auto 0;color:#6b7690;font-size:12px;text-align:center">Correo automático de la demo del diplomado «Yo Emprendedor». Si no quieres recibir más correos como este, pídeselo a la fundación.</p></div>`;
   }
 
   async function brevo({ to, nombre, asunto, texto, enlace }) {
     const e = env();
     const r = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST', headers: { 'api-key': e.key, 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify({ sender: { name: e.fromName, email: e.from }, to: [{ email: to, name: nombre || undefined }], subject: asunto, textContent: texto + (enlace ? `\n\n${enlace}` : ''), htmlContent: html(nombre, texto, enlace) }),
+      body: JSON.stringify({ sender: { name: e.fromName, email: e.from }, to: [{ email: to, name: nombre || undefined }], subject: asunto, textContent: texto + (enlace ? `\n\n${enlace}` : '') + '\n\nSi no quieres recibir más correos como este, pídeselo a la fundación.', htmlContent: html(nombre, texto, enlace) }),
       signal: AbortSignal.timeout(15000)
     });
     if (!r.ok) { const t = await r.text().catch(() => ''); let m = t; try { m = JSON.parse(t).message || t; } catch (x) {} throw new Error(`Brevo respondió ${r.status}${m ? ': ' + String(m).slice(0, 160) : ''}`); }
   }
 
   // Manda (o simula) un correo y lo deja en el registro. tipo: postulacion | nota | asistencia | recordatorio | prueba
-  async function enviar({ tipo, para, nombre, asunto, texto, ref, ejemplo, clave, enlace }) {
+  async function enviar({ tipo, para, nombre, asunto, texto, ref, ejemplo, clave, enlace, noCorreo }) {
     if (clave) clave += '|' + String(para || '').toLowerCase();
     if (clave && await store.get('mailsent', clave)) return null;
     const c = await cfg();
@@ -70,6 +70,7 @@ module.exports = function makeMail({ store, uid, iso }) {
     const m = { id: uid() + uid(), creado: new Date().toISOString(), dia: iso(new Date()), tipo, motivo: MOTIVO[tipo] || tipo, para: String(para || ''), nombre: nombre || '', asunto, texto, ref: ref || '', modo: c.modo, enviadoA: '', estado: 'simulado', nota: '' };
     let destino = '';
     if (tipo === 'prueba') destino = c.prueba;
+    else if (noCorreo) { m.estado = 'no desea correos'; m.nota = 'Pidió no recibir correos; quedó solo en el registro.'; }
     else if (!okMail(para)) { m.estado = 'sin correo'; m.nota = 'Esta persona no tiene un correo guardado.'; }
     else if (c.modo === 'real') { if (ejemplo || ejemploMail(para)) m.nota = 'Registro de ejemplo: nunca se le envía.'; else destino = para; }
     else destino = c.prueba;
@@ -85,7 +86,7 @@ module.exports = function makeMail({ store, uid, iso }) {
       }
     }
     await store.put('mails', m);
-    if (clave && m.estado !== 'error' && m.estado !== 'pausado') await store.put('mailsent', { id: clave, f: m.creado });
+    if (clave && !['error', 'pausado', 'no desea correos'].includes(m.estado)) await store.put('mailsent', { id: clave, f: m.creado });
     await podar();
     return m;
   }
@@ -99,7 +100,7 @@ module.exports = function makeMail({ store, uid, iso }) {
     for (const [i, msg] of nuevos.entries()) {
       const tx = String(msg.tx || '');
       const asunto = /nos falta/i.test(tx) ? 'Te falta un documento para tu postulación' : /Recibimos tus documentos/i.test(tx) ? 'Tu postulación ya está completa' : /^Quitaste/.test(tx) ? 'Quitaste un documento de tu postulación' : (ASUNTO[a.estado] || 'Novedades de tu postulación');
-      await enviar({ tipo: 'postulacion', para: a.correo, nombre: a.nombre, asunto, texto: tx, ref: 'app:' + a.id, ejemplo: a.ejemplo, enlace: enlaceSolicitud(), clave: `app:${a.id}:${(a.log || []).length - nuevos.length + i}` });
+      await enviar({ tipo: 'postulacion', para: a.correo, nombre: a.nombre, asunto, texto: tx, ref: 'app:' + a.id, ejemplo: a.ejemplo, noCorreo: a.noCorreo, enlace: enlaceSolicitud(), clave: `app:${a.id}:${(a.log || []).length - nuevos.length + i}` });
     }
   }
 
@@ -112,11 +113,11 @@ module.exports = function makeMail({ store, uid, iso }) {
     c = c || await cfg();
     const para = await correoDe(s);
     if (Number(s.asistencia) > 0 && Number(s.asistencia) < c.asistencia)
-      await enviar({ tipo: 'asistencia', para, nombre: s.nombre, ref: 'st:' + s.id, ejemplo: s.ejemplo, clave: `asis:${s.id}:${s.asistencia}`,
+      await enviar({ tipo: 'asistencia', para, nombre: s.nombre, ref: 'st:' + s.id, ejemplo: s.ejemplo, noCorreo: s.noCorreo, clave: `asis:${s.id}:${s.asistencia}`,
         asunto: 'Tu asistencia en el diplomado está baja',
         texto: `Hola ${first(s.nombre)}, tu asistencia en el diplomado «Yo Emprendedor» va en ${s.asistencia}%, y lo mínimo es ${c.asistencia}%.\n\nSi te está costando conectarte a las clases, escríbenos y buscamos la forma de ayudarte. Queremos verte terminar.` });
     for (const n of s.notas || []) if (n.nota && Number(n.nota) < c.nota)
-      await enviar({ tipo: 'nota', para, nombre: s.nombre, ref: 'st:' + s.id, ejemplo: s.ejemplo, clave: `nota:${s.id}:${n.curso}:${n.nota}`,
+      await enviar({ tipo: 'nota', para, nombre: s.nombre, ref: 'st:' + s.id, ejemplo: s.ejemplo, noCorreo: s.noCorreo, clave: `nota:${s.id}:${n.curso}:${n.nota}`,
         asunto: `Tu nota en ${n.curso} está por debajo de lo mínimo`,
         texto: `Hola ${first(s.nombre)}, tu nota en ${n.curso} es ${n.nota}, y la mínima del diplomado es ${c.nota}.\n\nTodavía estás a tiempo de subirla. Si necesitas apoyo, responde este correo y te ponemos en contacto con tu facilitador.` });
   }
@@ -130,7 +131,7 @@ module.exports = function makeMail({ store, uid, iso }) {
       const ct = await store.get('contacts', t.cid); if (!ct) continue;
       const dias = Math.round((Date.parse(t.vence) - Date.parse(hoy)) / 864e5);
       const qué = String(t.recordatorio || t.tx || '').trim();
-      const base = { tipo: 'recordatorio', para: ct.correo, nombre: ct.nombre, ref: 'task:' + t.id, ejemplo: ct.ejemplo || t.ejemplo };
+      const base = { tipo: 'recordatorio', para: ct.correo, nombre: ct.nombre, ref: 'task:' + t.id, ejemplo: ct.ejemplo || t.ejemplo, noCorreo: ct.noCorreo };
       if (dias <= 0) await enviar({ ...base, clave: `rec:${t.id}:${t.vence}:dia`, asunto: dias === 0 ? 'Recordatorio para hoy' : 'Recordatorio pendiente',
         texto: `Hola, ${ct.nombre}. Le escribimos de la Fundación Impulsa tu Liderazgo RD para recordarle ${qué}, ${dias === 0 ? 'previsto para hoy' : 'que estaba previsto para el ' + fechaLarga(t.vence)}.\n\nSi ya lo hizo, gracias, y puede ignorar este mensaje.` });
       else if (dias <= c.dias) await enviar({ ...base, clave: `rec:${t.id}:${t.vence}:antes`, asunto: `Recordatorio: ${fechaLarga(t.vence)}`,
