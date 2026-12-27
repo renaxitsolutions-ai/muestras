@@ -2,7 +2,9 @@
 // - Modo prueba (el de siempre): ningún correo sale a estudiantes, donantes ni contactos.
 //   Si hay un correo de prueba en el panel y un servicio conectado, todo llega a esa dirección.
 //   Si no, el correo queda como «simulado» en el registro.
-// - Modo real: solo si el servidor tiene MAIL_REAL=si y el equipo lo enciende en el panel.
+// - Correos de la solicitud al postulante: salen solos si el servidor tiene MAIL_REAL=si,
+//   salvo que el equipo los apague en el panel. Solo a quien aceptó los términos.
+//   Notas, asistencia y recordatorios siempre van al correo de prueba.
 //   Los registros de ejemplo nunca reciben correo.
 // Servicio: Brevo por HTTPS (Render gratis bloquea los puertos SMTP 25, 465 y 587).
 //   MAIL_API_KEY = clave de API de Brevo · MAIL_FROM = remitente verificado en Brevo · MAIL_FROM_NAME opcional.
@@ -25,16 +27,18 @@ module.exports = function makeMail({ store, uid, iso }) {
     out.nota = Math.min(100, Math.max(0, Number(out.nota) || DEFAULTS.nota));
     out.asistencia = Math.min(100, Math.max(0, Number(out.asistencia) || DEFAULTS.asistencia));
     out.dias = Math.min(30, Math.max(0, Math.round(Number(out.dias)) || 0));
-    if (out.modo !== 'real' || !env().real) out.modo = 'prueba';
+    out.postulantes = env().real && c.postulantes !== false;
+    out.modo = out.postulantes ? 'real' : 'prueba';
     return out;
   }
-  // Lo que el panel puede guardar; el servidor no deja pasar el modo real si no está permitido.
+  // Lo que el panel puede guardar; los correos al postulante solo salen si el servidor tiene MAIL_REAL=si.
   function limpiarCfg(o, viejo) {
     const n = { ...DEFAULTS, ...(viejo || {}) };
     if (typeof o.prueba === 'string') n.prueba = okMail(o.prueba.trim()) ? o.prueba.trim().slice(0, 120) : '';
     for (const k of ['nota', 'asistencia', 'dias']) if (o[k] !== undefined && o[k] !== '' && !isNaN(Number(o[k]))) n[k] = Number(o[k]);
     if (o.avisos && typeof o.avisos === 'object') n.avisos = Object.fromEntries(Object.keys(DEFAULTS.avisos).map(k => [k, o.avisos[k] !== false]));
-    n.modo = o.modo === 'real' && env().real ? 'real' : 'prueba';
+    if (typeof o.postulantes === 'boolean') n.postulantes = o.postulantes;
+    delete n.modo;
     n.id = 'mail';
     return n;
   }
@@ -48,7 +52,7 @@ module.exports = function makeMail({ store, uid, iso }) {
     return `<div style="background:#eef4fb;padding:28px 12px;font-family:Arial,Helvetica,sans-serif"><div style="max-width:560px;margin:0 auto;background:#fff;border-radius:12px;padding:28px 26px;color:#161b33;font-size:15px;line-height:1.55">`
       + `<p style="margin:0 0 18px;font-weight:bold;color:#1a6ed6">Fundación Impulsa tu Liderazgo RD</p>${parr}`
       + (enlace ? `<p style="margin:18px 0 0"><a href="${escH(enlace)}" style="background:#1a6ed6;color:#fff;text-decoration:none;padding:11px 18px;border-radius:8px;display:inline-block">Ver en la plataforma</a></p>` : '')
-      + `</div><p style="max-width:560px;margin:12px auto 0;color:#6b7690;font-size:12px;text-align:center">Correo automático de la demo del diplomado «Yo Emprendedor». Si no quieres recibir más correos como este, pídeselo a la fundación.</p></div>`;
+      + `</div><p style="max-width:560px;margin:12px auto 0;color:#6b7690;font-size:12px;text-align:center">Correo automático de la Fundación Impulsa tu Liderazgo RD sobre el diplomado «Yo Emprendedor». Si no quieres recibir más correos como este, pídeselo a la fundación.</p></div>`;
   }
 
   async function brevo({ to, nombre, asunto, texto, enlace }) {
@@ -62,7 +66,7 @@ module.exports = function makeMail({ store, uid, iso }) {
   }
 
   // Manda (o simula) un correo y lo deja en el registro. tipo: postulacion | nota | asistencia | recordatorio | prueba
-  async function enviar({ tipo, para, nombre, asunto, texto, ref, ejemplo, clave, enlace, noCorreo }) {
+  async function enviar({ tipo, para, nombre, asunto, texto, ref, ejemplo, clave, enlace, noCorreo, autorizado }) {
     if (clave) clave += '|' + String(para || '').toLowerCase();
     if (clave && await store.get('mailsent', clave)) return null;
     const c = await cfg();
@@ -72,21 +76,25 @@ module.exports = function makeMail({ store, uid, iso }) {
     if (tipo === 'prueba') destino = c.prueba;
     else if (noCorreo) { m.estado = 'no desea correos'; m.nota = 'Pidió no recibir correos; quedó solo en el registro.'; }
     else if (!okMail(para)) { m.estado = 'sin correo'; m.nota = 'Esta persona no tiene un correo guardado.'; }
-    else if (c.modo === 'real') { if (ejemplo || ejemploMail(para)) m.nota = 'Registro de ejemplo: nunca se le envía.'; else destino = para; }
+    else if (tipo === 'postulacion' && c.postulantes) {
+      if (ejemplo || ejemploMail(para)) m.nota = 'Registro de ejemplo: nunca se le envía.';
+      else if (!autorizado) { m.estado = 'sin autorización'; m.nota = 'No ha aceptado los Términos y condiciones; quedó solo en el registro.'; }
+      else destino = para;
+    }
     else destino = c.prueba;
     if (destino && !conectado()) { m.nota = 'Falta conectar el servicio de correo; por eso quedó simulado.'; destino = ''; }
-    if (!destino && m.estado === 'simulado' && !m.nota) m.nota = c.modo === 'prueba' ? 'Modo prueba sin correo de prueba: no salió a nadie.' : '';
+    if (!destino && m.estado === 'simulado' && !m.nota) m.nota = 'Sin correo de prueba guardado: no salió a nadie.';
     if (destino) {
       if (await enviadosHoy() >= LIMITE_DIA) { m.estado = 'pausado'; m.nota = `Se llegó al límite de ${LIMITE_DIA} correos de hoy.`; }
       else {
         const asuntoFinal = destino === para ? asunto : `[Prueba] ${asunto}`;
-        const textoFinal = destino === para ? texto : `(Correo de prueba. En modo real iría a: ${para || 'nadie'})\n\n${texto}`;
+        const textoFinal = destino === para ? texto : `(Correo de prueba. A la persona le iría a: ${para || 'nadie'})\n\n${texto}`;
         try { await brevo({ to: destino, nombre, asunto: asuntoFinal, texto: textoFinal, enlace }); m.estado = destino === para ? 'enviado' : 'enviado a prueba'; m.enviadoA = destino; }
         catch (e) { m.estado = 'error'; m.nota = String(e.message || e).slice(0, 220); }
       }
     }
     await store.put('mails', m);
-    if (clave && !['error', 'pausado', 'no desea correos'].includes(m.estado)) await store.put('mailsent', { id: clave, f: m.creado });
+    if (clave && !['error', 'pausado', 'no desea correos', 'sin autorización'].includes(m.estado)) await store.put('mailsent', { id: clave, f: m.creado });
     await podar();
     return m;
   }
@@ -100,7 +108,7 @@ module.exports = function makeMail({ store, uid, iso }) {
     for (const [i, msg] of nuevos.entries()) {
       const tx = String(msg.tx || '');
       const asunto = /nos falta/i.test(tx) ? 'Te falta un documento para tu postulación' : /Recibimos tus documentos/i.test(tx) ? 'Tu postulación ya está completa' : /^Quitaste/.test(tx) ? 'Quitaste un documento de tu postulación' : (ASUNTO[a.estado] || 'Novedades de tu postulación');
-      await enviar({ tipo: 'postulacion', para: a.correo, nombre: a.nombre, asunto, texto: tx, ref: 'app:' + a.id, ejemplo: a.ejemplo, noCorreo: a.noCorreo, enlace: enlaceSolicitud(), clave: `app:${a.id}:${(a.log || []).length - nuevos.length + i}` });
+      await enviar({ tipo: 'postulacion', para: a.correo, nombre: a.nombre, asunto, texto: tx, ref: 'app:' + a.id, ejemplo: a.ejemplo, noCorreo: a.noCorreo, autorizado: !!(a.consent && a.consent.version), enlace: enlaceSolicitud(), clave: `app:${a.id}:${(a.log || []).length - nuevos.length + i}` });
     }
   }
 

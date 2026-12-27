@@ -297,7 +297,7 @@ a.kpi:hover{transform:translateY(-2px);border-color:rgba(143,116,255,.45)}
 </header>
 <nav class="tabs" aria-label="Secciones"><div class="tabsin" id="tabsin"><span class="tind" id="tind"></span><span id="tabs" style="display:contents"></span></div></nav>
 <main><div class="wrap"><div id="view" class="view"></div></div></main>
-<footer><div class="wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>Demo de prueba. Lo que envíes le llega al equipo de la fundación; los registros marcados «ejemplo» son inventados. Moodle y WhatsApp están simulados. Los correos automáticos funcionan en modo prueba: no le llegan a estudiantes ni contactos reales hasta que la fundación lo active.</span></div></footer>
+<footer><div class="wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>Demo de prueba. Lo que envíes le llega al equipo de la fundación; los registros marcados «ejemplo» son inventados. Moodle y WhatsApp están simulados. Los correos de la solicitud le llegan al postulante; los de notas, asistencia y recordatorios van al correo de prueba.</span></div></footer>
 
 <div class="sheet" id="sheet" hidden><div id="sheetIn" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></i><span id="toastT"></span></div>
@@ -736,7 +736,7 @@ function openStudent(id){
  <div class="row"><input id="sm" type="email" style="flex:1" maxlength="120" value="${esc(s.correo||appMail(s))}" placeholder="correo@ejemplo.com" aria-label="Correo del estudiante"><button class="plain" id="smg">${ic('check')}Guardar</button></div>
  <label class="chk"><input type="checkbox" id="snc"${s.noCorreo?' checked':''}> No enviarle correos (lo pidió)</label>
  <h3 style="margin-top:22px">Probar un aviso</h3>
- <p class="mut small">Cambia una nota o la asistencia como si llegara de Moodle. Si queda por debajo del mínimo (nota ${mailCfg().nota}, asistencia ${mailCfg().asistencia}%), el sistema le escribe al estudiante. En modo prueba el correo solo va al correo de prueba.</p>
+ <p class="mut small">Cambia una nota o la asistencia como si llegara de Moodle. Si queda por debajo del mínimo (nota ${mailCfg().nota}, asistencia ${mailCfg().asistencia}%), el sistema le escribe al estudiante. Este aviso va al correo de prueba.</p>
  <div class="grid3f">${s.notas.map((n,i)=>`<div><label for="sn${i}">${esc(n.curso)}</label><input id="sn${i}" type="number" min="0" max="100" inputmode="numeric" value="${n.nota??''}"></div>`).join('')}<div><label for="sa">Asistencia (%)</label><input id="sa" type="number" min="0" max="100" inputmode="numeric" value="${s.asistencia}"></div></div>
  <div style="margin-top:14px"><button class="ghost" id="sgv">${ic('refresh')}Guardar y revisar avisos</button></div>`);
  $('snc').onchange=async()=>{s.noCorreo=$('snc').checked;await save('st',s,s.noCorreo?'No se le enviarán correos':'Volverá a recibir correos')};
@@ -831,7 +831,7 @@ function openContact(id,stay){
 const okMail=v=>/^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i.test(String(v||''));
 const mailCfg=()=>(S&&S.mailCfg)||{nota:70,asistencia:80,dias:3,avisos:{},prueba:'',modo:'prueba'};
 const appMail=s=>{const a=s.appId&&S.apps.find(x=>x.id===s.appId);return a?a.correo:''};
-const MEST={'simulado':['s-noadmitida','Simulado'],'enviado':['s-admitida','Enviado'],'enviado a prueba':['s-recibida','Enviado a prueba'],'error':['s-revision','Error'],'sin correo':['s-revision','Sin correo'],'pausado':['s-revision','Pausado'],'no desea correos':['s-noadmitida','No desea correos']};
+const MEST={'simulado':['s-noadmitida','Simulado'],'enviado':['s-admitida','Enviado'],'enviado a prueba':['s-recibida','Enviado a prueba'],'error':['s-revision','Error'],'sin correo':['s-revision','Sin correo'],'pausado':['s-revision','Pausado'],'no desea correos':['s-noadmitida','No desea correos'],'sin autorización':['s-revision','Sin autorización']};
 const hora=t=>{try{return new Date(t).toLocaleString('es-DO',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}catch(e){return t}};
 function correos(){
  const c=mailCfg(),inf=S.mailInfo||{},ms=S.mails||[];
@@ -839,7 +839,7 @@ function correos(){
  const fil=ui.mfil||'Todos';const tipos=['Todos','Postulación','Nota baja','Asistencia baja','Recordatorio','Prueba'];
  const list=ms.filter(m=>fil==='Todos'||m.motivo===fil);
  show(`<div class="head"><h2 class="sp">Correos automáticos</h2><button class="sm plain" id="mchk">${ic('refresh')}Revisar ahora</button></div>
- <div class="msg ${c.modo==='real'?'am':'cy'}"><small>${c.modo==='real'?'Modo real':'Modo prueba'}</small>${c.modo==='real'?'Los correos les llegan a los estudiantes y contactos de verdad. Los registros de ejemplo nunca reciben correo.':`Ningún correo les llega a estudiantes ni contactos. ${c.prueba?`Todos van a <b>${esc(c.prueba)}</b> para revisarlos.`:'Guarda un correo de prueba abajo para recibirlos tú.'}`}</div>
+ <div class="msg ${c.postulantes?'am':'cy'}"><small>${c.postulantes?'Correos a los postulantes encendidos':'Modo prueba'}</small>${c.postulantes?`Los correos de la solicitud les están llegando de verdad a los postulantes que aceptaron los términos. Notas, asistencia y recordatorios van ${c.prueba?`a <b>${esc(c.prueba)}</b>`:'al correo de prueba'}. Los registros de ejemplo nunca reciben correo.`:`Ningún correo les llega a estudiantes ni contactos. ${c.prueba?`Todos van a <b>${esc(c.prueba)}</b> para revisarlos.`:'Guarda un correo de prueba abajo para recibirlos tú.'}`}</div>
  <p class="small ${inf.conectado?'mut':'late'}" style="margin-top:8px">${inf.conectado?`Servicio de correo conectado. Sale desde ${esc(inf.remitente)}.`:'Servicio de correo sin conectar: por ahora todo queda simulado en el registro, sin salir.'}</p>
  <div class="kpis">${kpi(ms.filter(m=>/^enviado/.test(m.estado)).length,'Enviados','c3')}${kpi(ms.filter(m=>m.estado==='simulado').length,'Simulados','c1')}${kpi(ms.filter(m=>m.estado==='sin correo').length,'Sin correo guardado','c2')}${kpi(ms.filter(m=>m.estado==='error').length,'Con error','c4')}</div>
  <div class="grid2">
@@ -848,21 +848,20 @@ function correos(){
   ${list.map(m=>{const e=MEST[m.estado]||['s-noadmitida',m.estado];return`<details class="mlog"><summary><span class="sp" style="flex:1;min-width:0"><b>${esc(m.asunto)}</b><br><span class="small mut">${esc(m.motivo)} · ${esc(m.nombre||m.para||'')}${m.para?' · '+esc(m.para):''} · ${esc(hora(m.creado))}</span></span><span class="pill ${e[0]}">${e[1]}</span></summary>${m.enviadoA&&m.enviadoA!==m.para?`<p class="tiny mut" style="margin:8px 0 0">Salió a ${esc(m.enviadoA)} (correo de prueba).</p>`:''}${m.nota?`<p class="tiny ${m.estado==='error'?'late':'mut'}" style="margin:8px 0 0">${esc(m.nota)}</p>`:''}<pre>${esc(m.texto)}</pre></details>`}).join('')||empty('mail','Todavía no hay correos en el registro.')}
  </div>
  <div class="card"><h3>Ajustes</h3><p class="mut small">Los mínimos y los días son un punto de partida. La fundación decide los suyos.</p>
-  <label for="mp">Correo de prueba <span>(aquí llega todo en modo prueba)</span></label><input id="mp" type="email" maxlength="120" value="${esc(c.prueba)}" placeholder="tu correo">
+  <label for="mp">Correo de prueba <span>(aquí llega todo lo que no va al postulante)</span></label><input id="mp" type="email" maxlength="120" value="${esc(c.prueba)}" placeholder="tu correo">
   <div class="grid3f"><div><label for="mn">Nota mínima</label><input id="mn" type="number" min="0" max="100" value="${c.nota}"></div><div><label for="ma">Asistencia mínima (%)</label><input id="ma" type="number" min="0" max="100" value="${c.asistencia}"></div><div><label for="md">Días antes del recordatorio</label><input id="md" type="number" min="0" max="30" value="${c.dias}"></div></div>
   <h3 style="margin-top:18px">Avisos encendidos</h3>${AV.map(([k,t])=>`<label class="chk"><input type="checkbox" data-av="${k}"${c.avisos[k]!==false?' checked':''}> ${t}</label>`).join('')}
   <h3 style="margin-top:18px">A quién le llegan</h3>
-  <label class="chk"><input type="radio" name="mmo" value="prueba"${c.modo!=='real'?' checked':''}> Modo prueba: solo al correo de prueba</label>
-  <label class="chk" style="${inf.realPermitido?'':'opacity:.55'}"><input type="radio" name="mmo" value="real"${c.modo==='real'?' checked':''}${inf.realPermitido?'':' disabled'}> Modo real: a cada estudiante y contacto</label>
-  ${inf.realPermitido?'':'<p class="tiny mut">El modo real se activa en el servidor cuando la fundación lo apruebe.</p>'}
+  <label class="chk" style="${inf.realPermitido?'':'opacity:.55'}"><input type="checkbox" id="mpost"${c.postulantes?' checked':''}${inf.realPermitido?'':' disabled'}> Mandar los correos de la solicitud a cada postulante</label>
+  <p class="tiny mut">${inf.realPermitido?'Si lo apagas, esos correos vuelven al correo de prueba. Los de notas, asistencia y recordatorios siempre van al correo de prueba.':'Se activa en el servidor. Mientras tanto, todo va al correo de prueba.'}</p>
   <p id="merr" class="err" hidden></p>
   <div class="row" style="margin-top:16px"><button id="msv" style="flex:1">${ic('check')}Guardar ajustes</button><button class="ghost" id="mts" style="flex:1">${ic('mail')}Enviar correo de prueba</button></div>
  </div></div>`);
  V.querySelectorAll('[data-mf]').forEach(b=>b.onclick=()=>{ui.mfil=b.dataset.mf;render()});
  $('msv').onclick=async()=>{const pr=$('mp').value.trim();const er=$('merr');if(pr&&!okMail(pr)){er.hidden=false;er.textContent='Ese correo de prueba no se ve bien.';$('mp').focus();return}
-  const real=V.querySelector('input[name=mmo]:checked')?.value==='real';
-  const o={id:'mail',prueba:pr,nota:$('mn').value,asistencia:$('ma').value,dias:$('md').value,modo:real?'real':'prueba',avisos:Object.fromEntries([...V.querySelectorAll('[data-av]')].map(i=>[i.dataset.av,i.checked]))};
+  const o={id:'mail',prueba:pr,nota:$('mn').value,asistencia:$('ma').value,dias:$('md').value,avisos:Object.fromEntries([...V.querySelectorAll('[data-av]')].map(i=>[i.dataset.av,i.checked]))};
   const b=$('msv');b.disabled=true;b.innerHTML='<span class="spin"></span>Guardando…';try{await put('config',o);await loadTeam();toast('Ajustes guardados')}catch(e){toast('No se guardó: '+e.message)}render()};
+ if(inf.realPermitido)$('mpost').onchange=async e=>{const on=e.target.checked;e.target.disabled=true;try{await put('config',{...mailCfg(),id:'mail',postulantes:on});await loadTeam();toast(on?'Los correos de la solicitud ya les llegan a los postulantes':'Los correos de la solicitud vuelven al correo de prueba')}catch(x){toast('No se guardó: '+x.message)}render()};
  $('mts').onclick=async()=>{const b=$('mts');b.disabled=true;b.innerHTML='<span class="spin"></span>Enviando…';try{const r=await api('/api/team/mail/test',{method:'POST',body:'{}'});await loadTeam();toast(r.mail&&r.mail.estado==='enviado a prueba'?'Correo de prueba enviado. Revisa tu bandeja.':'Quedó en el registro: '+(r.mail?.nota||r.mail?.estado||''))}catch(e){toast(e.message)}render()};
  $('mchk').onclick=async()=>{const b=$('mchk');b.disabled=true;b.innerHTML='<span class="spin"></span>Revisando…';try{const r=await api('/api/team/mail/check',{method:'POST',body:'{}'});S.mails=r.mails;toast('Revisado: notas, asistencia y recordatorios')}catch(e){toast(e.message)}render()};
 }
