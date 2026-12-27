@@ -109,7 +109,7 @@ const MSG = {
   docsOk: a => `Gracias, ${first(a.nombre)}. Recibimos tus documentos; tu postulación ya está completa.`,
   recibida: a => `Hola ${first(a.nombre)}, recibimos tu postulación al diplomado «Yo Emprendedor». Te avisaremos cuando la empecemos a revisar.`,
   revision: a => `Hola ${first(a.nombre)}, tu postulación ya está en revisión. Si falta algún documento te escribimos.`,
-  admitida: a => `¡Felicidades, ${first(a.nombre)}! Fuiste admitido(a) al diplomado «Yo Emprendedor». Ya te matriculamos en la plataforma de clases y te llegará tu usuario.`,
+  admitida: a => `¡Felicidades, ${first(a.nombre)}! Fuiste admitido(a) al diplomado «Yo Emprendedor». El equipo te escribirá con los próximos pasos.`,
   noadmitida: a => `Hola ${first(a.nombre)}, gracias por postularte. En esta cohorte no pudimos darte un cupo. Te avisaremos cuando abra la próxima.`
 };
 
