@@ -19,3 +19,8 @@ Demo de TheRojas AI Agency: formulario de postulación, panel del equipo (postul
 - El equipo acepta un compromiso de reserva de los datos la primera vez que entra al panel en cada equipo (se guarda nombre, versión y fecha).
 - La ficha de cada postulante, estudiante y contacto tiene «No enviarle correos».
 - El texto es un borrador basado en la Ley 172-13 (arts. 5, 79 y 80) y la Ley 136-03; debe aprobarlo la fundación y conviene que lo revise un abogado. Si cambia, sube la versión (`TERMINOS_V`).
+
+## Ajustes del sistema (pestaña «Ajustes» del panel)
+
+El equipo cambia solo, sin programar: textos de la página de inicio, abrir o cerrar las postulaciones y su mensaje, el nombre de la cohorte, los mensajes al postulante (con `{nombre}` y `{faltan}`), los datos de las cartas, el contacto para pedir datos (sale en los Términos y reemplaza a `DATOS_CONTACTO`) y el aviso de abajo.
+Se guarda en `config/textos`; cada cambio deja en `config/textoshist` quién, cuándo y cómo estaba antes (últimos 25), para deshacer. El servidor solo acepta campos conocidos y los muestra como texto.

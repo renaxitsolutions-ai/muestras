@@ -21,7 +21,7 @@ const LOGOS = Object.fromEntries(['logo', 'logo-claro', 'logo-simbolo', 'logo-ma
 // y art. 80 (datos fuera del país). Es un borrador: no está revisado por un abogado. Si cambia el texto, sube la versión.
 const TERMINOS_V = 'v3-borrador-2026-12-23';
 const TERMINOS_FECHA = '23 de diciembre de 2026';
-const contactoDatos = () => (process.env.DATOS_CONTACTO || '').trim();
+const contactoDatos = () => ((typeof TX !== 'undefined' && TX.contacto) || process.env.DATOS_CONTACTO || '').trim();
 function terminos() {
   const c = contactoDatos();
   const contacto = c ? `escribiendo a ${c}` : 'pidiéndoselo a la fundación por sus canales oficiales';
@@ -104,13 +104,56 @@ const COHORTE = 'Yo Emprendedor 2027';
 const COHORTE_ACTUAL = 'Yo Emprendedor 2026';
 const CURSOS = ['Liderazgo', 'Oratoria', 'Emprendimiento', 'Inteligencia emocional'];
 const first = n => n.split(' ')[0];
+
+// Textos que el equipo cambia solo desde «Ajustes» (config 'textos'). Lo que no esté guardado usa estos.
+// {nombre} es el primer nombre del postulante y {faltan} los documentos que faltan.
+const TEXTOS_DEF = {
+  etiqueta: 'Diplomado «Yo Emprendedor» · Postulaciones 2027',
+  titulo: 'Postúlate a «Yo Emprendedor» desde tu celular',
+  presentacion: 'El Diplomado de Liderazgo y Emprendimiento de la Fundación Impulsa tu Liderazgo RD, junto al MINERD: liderazgo, oratoria, emprendimiento e inteligencia emocional. Lo que envíes aquí le llega de verdad al equipo de la fundación.',
+  dato1: '300', dato1txt: 'graduados en la edición 2025',
+  dato2: '120', dato2txt: 'horas de formación',
+  sobre: 'Para estudiantes de secundaria de las modalidades Técnico-Profesional y Artes, y del programa PREPARA. Los proyectos finales trabajan salud, medioambiente y bienestar social. Datos de la edición 2025, según la prensa.',
+  pasos: 'Te postulas desde el celular.\nTu solicitud le aparece al equipo en su panel, al momento.\nEl equipo la revisa y te admite. Cada cambio te deja un mensaje en «Mi solicitud».\nSi te admiten, se abre tu ficha de estudiante y desde ahí puedes pedir una carta de recomendación.',
+  cohorte: 'Yo Emprendedor 2027',
+  abiertas: 'si',
+  cerrado: 'Las postulaciones están cerradas por ahora. Cuando abra la próxima cohorte lo vas a ver aquí.',
+  m_recibida: 'Hola {nombre}, recibimos tu postulación al diplomado «Yo Emprendedor». Te avisaremos cuando la empecemos a revisar.',
+  m_faltan: 'Hola {nombre}, para completar tu postulación nos falta: {faltan}. Puedes subirlo desde «Mi solicitud».',
+  m_docsok: 'Gracias, {nombre}. Recibimos tus documentos; tu postulación ya está completa.',
+  m_revision: 'Hola {nombre}, tu postulación ya está en revisión. Si falta algún documento te escribimos.',
+  m_admitida: '¡Felicidades, {nombre}! Fuiste admitido(a) al diplomado «Yo Emprendedor». El equipo te escribirá con los próximos pasos.',
+  m_noadmitida: 'Hola {nombre}, gracias por postularte. En esta cohorte no pudimos darte un cupo. Te avisaremos cuando abra la próxima.',
+  c_ciudad: 'Santo Domingo',
+  c_firma: '',
+  c_org: 'Impulsa tu Liderazgo RD',
+  contacto: '',
+  pie: 'Lo que envíes le llega al equipo de la fundación; los registros marcados «ejemplo» son inventados. Moodle y WhatsApp están simulados. Los correos de la solicitud le llegan al postulante; los de notas, asistencia y recordatorios van al correo de prueba.'
+};
+const TEXTOS_MAX = { presentacion: 600, sobre: 600, pasos: 900, cerrado: 400, pie: 400, contacto: 160 };
+let TX = { ...TEXTOS_DEF };
+async function cargarTextos() { const c = await store.get('config', 'textos'); TX = { ...TEXTOS_DEF, ...((c && c.vals) || {}) }; }
+function limpiarTextos(vals) {
+  const out = {};
+  for (const k of Object.keys(TEXTOS_DEF)) {
+    if (!vals || typeof vals[k] !== 'string') continue;
+    let v = vals[k].replace(/\r/g, '').trim().slice(0, TEXTOS_MAX[k] || (k.startsWith('m_') ? 500 : 160));
+    if (k === 'abiertas') v = v === 'no' ? 'no' : 'si';
+    if (k === 'dato1' || k === 'dato2') v = v.replace(/[^0-9]/g, '').slice(0, 6);
+    if (v === TEXTOS_DEF[k]) continue;
+    if (!v && !['c_firma', 'contacto', 'dato1', 'dato2'].includes(k)) continue;
+    out[k] = v;
+  }
+  return out;
+}
+const plantilla = (k, a, f) => String(TX[k] || TEXTOS_DEF[k]).replace(/\{nombre\}/g, first(a.nombre)).replace(/\{faltan\}/g, (f || []).join(', '));
 const MSG = {
-  faltan: (a, f) => `Hola ${first(a.nombre)}, para completar tu postulación nos falta: ${f.join(', ')}. Puedes subirlo desde «Mi solicitud».`,
-  docsOk: a => `Gracias, ${first(a.nombre)}. Recibimos tus documentos; tu postulación ya está completa.`,
-  recibida: a => `Hola ${first(a.nombre)}, recibimos tu postulación al diplomado «Yo Emprendedor». Te avisaremos cuando la empecemos a revisar.`,
-  revision: a => `Hola ${first(a.nombre)}, tu postulación ya está en revisión. Si falta algún documento te escribimos.`,
-  admitida: a => `¡Felicidades, ${first(a.nombre)}! Fuiste admitido(a) al diplomado «Yo Emprendedor». El equipo te escribirá con los próximos pasos.`,
-  noadmitida: a => `Hola ${first(a.nombre)}, gracias por postularte. En esta cohorte no pudimos darte un cupo. Te avisaremos cuando abra la próxima.`
+  faltan: (a, f) => plantilla('m_faltan', a, f),
+  docsOk: a => plantilla('m_docsok', a),
+  recibida: a => plantilla('m_recibida', a),
+  revision: a => plantilla('m_revision', a),
+  admitida: a => plantilla('m_admitida', a),
+  noadmitida: a => plantilla('m_noadmitida', a)
 };
 
 const SEED_VERSION = 3;
@@ -226,11 +269,12 @@ async function handle(req, res) {
     res.writeHead(200, h); return res.end(svg);
   }
   if (req.method === 'GET' && (p === '/terminos' || p === '/terminos/')) { res.writeHead(302, { location: '/#terminos' }); return res.end(); }
-  if (req.method === 'GET' && p === '/api/public/config') return send(res, 200, { docs: await reqDocs(), terminos: terminos(), equipo: { version: EQUIPO_V, texto: EQUIPO_TEXTO } });
+  if (req.method === 'GET' && p === '/api/public/config') return send(res, 200, { docs: await reqDocs(), terminos: terminos(), equipo: { version: EQUIPO_V, texto: EQUIPO_TEXTO }, textos: TX, textosDef: TEXTOS_DEF });
 
   // ----- público: postulantes -----
   if (req.method === 'POST' && p === '/api/public/apply') {
     if (limited(req)) return send(res, 429, { error: 'Demasiados envíos seguidos. Intenta en un rato.' });
+    if (TX.abiertas === 'no') return send(res, 403, { error: TX.cerrado || TEXTOS_DEF.cerrado });
     const b = await body(req, 9e6).catch(() => null);
     if (!b) return send(res, 413, { error: 'Los archivos pesan demasiado. Cada uno puede pesar hasta 3 MB.' });
     const a = { id: uid(), token: crypto.randomBytes(12).toString('hex'), nombre: clip(b.nombre, 80), correo: clip(b.correo, 100), tel: clip(b.tel, 30), provincia: clip(b.provincia, 40), ocupacion: clip(b.ocupacion, 80), modalidad: clip(b.modalidad, 40), motivo: clip(b.motivo, 1200), docs: {}, estado: 'recibida', fecha: iso(new Date()), creado: new Date().toISOString(), visto: false, log: [] };
@@ -314,7 +358,7 @@ async function handle(req, res) {
       return res.end(buf);
     }
     if (req.method === 'POST' && p === '/api/team/reset') {
-      await store.clear(); await seed(); await mailSeed(); await consentSeed();
+      await store.clear(); await seed(); await mailSeed(); await consentSeed(); await cargarTextos();
       return send(res, 200, { ok: true });
     }
     if (req.method === 'POST' && p === '/api/team/acepto') {
@@ -342,12 +386,20 @@ async function handle(req, res) {
       if (m[1] === 'apps' && old) { o.token = old.token; o.files = old.files; if (old.consent) o.consent = old.consent; else delete o.consent; }
       if (m[1] === 'apps' && !old) delete o.consent;
       if (m[1] === 'config' && o.id === 'mail') o = mail.limpiarCfg(o, old);
+      if (m[1] === 'config' && o.id === 'textoshist') return send(res, 400, { error: 'El historial no se cambia a mano.' });
+      if (m[1] === 'config' && o.id === 'textos') {
+        o = { id: 'textos', vals: limpiarTextos(o.vals), f: new Date().toISOString(), quien: clip(o.quien, 60) };
+        const h = (await store.get('config', 'textoshist')) || { id: 'textoshist', items: [] };
+        h.items = [{ f: o.f, quien: o.quien, nota: clip(o.nota, 120), antes: (old && old.vals) || {} }, ...(h.items || [])].slice(0, 25);
+        await store.put('config', h);
+      }
       if (['contacts', 'st'].includes(m[1]) && typeof o.correo === 'string') o.correo = clip(o.correo, 120);
       await store.put(m[1], o);
       if (m[1] === 'apps' && Array.isArray(o.log)) { const n = (old && Array.isArray(old.log)) ? old.log.length : o.log.length; if (o.log.length > n) await mail.postulacion(o, o.log.slice(n)).catch(e => console.error('correo', e)); }
       if (m[1] === 'st') await mail.revisarEstudiante(o).catch(e => console.error('correo', e));
       if (m[1] === 'tasks' || m[1] === 'contacts') await mail.revisarTareas().catch(e => console.error('correo', e));
       if (m[1] === 'config' && o.id === 'mail') mail.revisarTodo().catch(e => console.error('correo', e));
+      if (m[1] === 'config' && o.id === 'textos') await cargarTextos();
       return send(res, 200, { ok: true, mails: (await store.list('mails')).slice(0, 200) });
     }
   }
@@ -363,6 +415,7 @@ async function handle(req, res) {
   await mailSeed();
   await consentSeed();
   if (!(await store.get('config', 'docs'))) await store.put('config', { id: 'docs', ejemplo: true, docs: DEFAULT_DOCS });
+  await cargarTextos();
   mail = makeMail({ store, uid, iso });
   http.createServer((req, res) => handle(req, res).catch(e => { console.error(e); send(res, 500, { error: 'Error del servidor.' }); })).listen(PORT, () => console.log(`Demo lista en el puerto ${PORT} (guardado: ${store.mode}, correo: ${mail.info().conectado ? 'conectado' : 'simulado'})`));
   setTimeout(() => mail.revisarTodo().catch(e => console.error('correo', e)), 15e3);
