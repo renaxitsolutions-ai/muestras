@@ -160,8 +160,10 @@ module.exports = function makeMail({ store, uid, iso }) {
   }
 
   // Certificado de una jornada aprobada: le llega a la persona si aceptó los términos.
+  // ¿Le saldría este correo a la persona misma? (y no solo al registro o al correo de prueba)
+  async function lePuedeLlegar(para, autorizado) { const c = await cfg(); return !!(c.postulantes && c.avisos.jornada !== false && autorizado && okMail(para) && !ejemploMail(para) && conectado()); }
   async function jornada(r, texto, enlace) {
     await enviar({ tipo: 'jornada', para: r.correo, nombre: r.nombre, asunto: `Tu certificado: ${r.tallerNombre}`, texto, ref: 'jor:' + r.id, ejemplo: r.ejemplo, autorizado: !!(r.consent && r.consent.version), enlace, clave: `jor:${r.id}:cert` });
   }
-  return { cfg, limpiarCfg, info, enviar, postulacion, jornada, revisarEstudiante, revisarTareas, revisarTodo, okMail };
+  return { cfg, limpiarCfg, info, enviar, postulacion, jornada, lePuedeLlegar, revisarEstudiante, revisarTareas, revisarTodo, okMail };
 };

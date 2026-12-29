@@ -72,6 +72,7 @@ async function makeStore() {
     // Copia de seguridad, una sola vez, de todo lo que había antes de la versión 2 (postulaciones, documentos, estudiantes...).
     // Queda en la misma base, en la tabla itl_copia_v1, para poder volver atrás si algo sale mal.
     await pool.query('CREATE TABLE IF NOT EXISTS itl_copia_v1 AS SELECT * FROM itl_items');
+    await pool.query('CREATE TABLE IF NOT EXISTS itl_copia_v2b AS SELECT * FROM itl_items'); // segunda copia, antes del arreglo del 29 dic
     const cc = await pool.query("SELECT kind, count(*)::int AS n, count(*) FILTER (WHERE (data->>'ejemplo') IS DISTINCT FROM 'true')::int AS reales FROM itl_copia_v1 GROUP BY kind ORDER BY kind");
     console.log('Copia de antes de la v2 (itl_copia_v1): ' + (cc.rows.map(r => `${r.kind} ${r.n} (${r.reales} reales)`).join(', ') || 'vacía'));
     return {
@@ -576,8 +577,9 @@ async function handle(req, res) {
         await store.put('jornadas', r);
         const enlace = `${baseUrl(req)}/?c=${r.id}.${r.token}#jornada`;
         const texto = String(TX.m_jornada || TEXTOS_DEF.m_jornada).replace(/\{nombre\}/g, first(r.nombre)).replace(/\{taller\}/g, r.tallerNombre).replace(/\{enlace\}/g, enlace);
+        const correo = await mail.lePuedeLlegar(r.correo, !!(r.consent && r.consent.version)).catch(() => false);
         mail.jornada(r, texto, enlace).catch(e => console.error('correo', e));
-        return send(res, 200, { aprobado: true, puntos, total: bien.length, cert: { nombre: r.nombre, taller: r.tallerNombre, fecha: r.fAprobado, folio: r.folio, centro: r.centro } });
+        return send(res, 200, { aprobado: true, correo, puntos, total: bien.length, cert: { nombre: r.nombre, taller: r.tallerNombre, fecha: r.fAprobado, folio: r.folio, centro: r.centro } });
       }
       await store.put('jornadas', r);
       return send(res, 200, { aprobado: false, puntos, total: bien.length, malas: bien.map((x, i) => x ? null : i + 1).filter(Boolean), quedan: 10 - r.intentos.length });
@@ -699,7 +701,17 @@ async function handle(req, res) {
   await consentSeed();
   if (!(await store.get('config', 'docs'))) await store.put('config', { id: 'docs', ejemplo: true, docs: DEFAULT_DOCS });
   await cargarTextos();
-  { const ap = await store.list('apps'); console.log(`Postulaciones ahora: ${ap.length} (${ap.filter(a => !a.ejemplo).length} reales)`); }
+  { const ap = await store.list('apps'); console.log(`Postulaciones ahora: ${ap.length} (${ap.filter(a => !a.ejemplo).length} reales)`);
+    // Resumen solo con números (sin nombres) de las postulaciones que no son de ejemplo.
+    const re = ap.filter(a => !a.ejemplo);
+    const nuestra = a => /prueba|test|demo/i.test(a.nombre || '') || /renaxit|nazaret|therojas|@ejemplo\.|agencia/i.test(a.correo || '') || /^jeremy\b.*rojas/i.test(a.nombre || '');
+    const pruebas = re.filter(nuestra), personas = re.filter(a => !nuestra(a));
+    const conDocs = l => l.filter(a => (a.files && Object.keys(a.files).length) || Object.values(a.docs && !Array.isArray(a.docs) ? a.docs : {}).some(v => v && v !== 'ejemplo.pdf')).length;
+    const menores = l => l.filter(a => a.consent && a.consent.mayor === false).length;
+    const sinTerm = l => l.filter(a => !(a.consent && a.consent.version)).length;
+    const fechas = l => { const f = l.map(a => String(a.creado || a.fecha || '').slice(0, 10)).filter(Boolean).sort(); return f.length ? `${f[0]} a ${f[f.length - 1]}` : '-'; };
+    const est = (await store.list('st')).filter(s => !s.ejemplo);
+    console.log(`Resumen reales: ${re.length} postulaciones. Parecen pruebas nuestras: ${pruebas.length} (con documentos ${conDocs(pruebas)}). Parecen personas: ${personas.length}, con documentos ${conDocs(personas)}, menores con tutor ${menores(personas)}, sin términos aceptados ${sinTerm(personas)}, entraron ${fechas(personas)}. Por estado: ${JSON.stringify(personas.reduce((o, a) => (o[a.estado] = (o[a.estado] || 0) + 1, o), {}))}. Estudiantes no de ejemplo: ${est.length}. Archivos guardados: ${(await store.list('files')).length}.`); }
   mail = makeMail({ store, uid, iso });
   http.createServer((req, res) => handle(req, res).catch(e => { console.error(e); send(res, 500, { error: 'Error del servidor.' }); })).listen(PORT, () => console.log(`Demo lista en el puerto ${PORT} (guardado: ${store.mode}, correo: ${mail.info().conectado ? 'conectado' : 'simulado'})`));
   setTimeout(() => mail.revisarTodo().catch(e => console.error('correo', e)), 15e3);
