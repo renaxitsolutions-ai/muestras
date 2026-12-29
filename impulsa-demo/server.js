@@ -7,11 +7,12 @@ const path = require('path');
 const crypto = require('crypto');
 const QR = require('qrcode');
 const makeMail = require('./mail');
+const { certificado } = require('./cert');
 let mail;
 
 const PORT = process.env.PORT || 3000;
 const TEAM_CODE = process.env.TEAM_CODE || '';
-const KINDS = ['apps', 'st', 'letters', 'contacts', 'tasks', 'config', 'mails', 'teamterms'];
+const KINDS = ['apps', 'st', 'letters', 'contacts', 'tasks', 'config', 'mails', 'teamterms', 'jornadas'];
 const DEFAULT_DOCS = ['Carta de motivación', 'Certificado de estudios'];
 const PAGE = fs.readFileSync(path.join(__dirname, 'public', 'index.html'));
 const LOGOS = Object.fromEntries(['logo', 'logo-claro', 'logo-simbolo', 'logo-marca'].map(n => ['/' + n + '.png', fs.readFileSync(path.join(__dirname, 'public', n + '.png'))]));
@@ -122,6 +123,11 @@ const TEXTOS_DEF = {
   m_faltan: 'Hola {nombre}, para completar tu postulación nos falta: {faltan}. Puedes subirlo desde «Mi solicitud».',
   m_docsok: 'Gracias, {nombre}. Recibimos tus documentos; tu postulación ya está completa.',
   m_revision: 'Hola {nombre}, tu postulación ya está en revisión. Si falta algún documento te escribimos.',
+  m_prueba: 'Hola {nombre}, como parte de tu postulación tienes una prueba corta de 5 preguntas. Entra aquí para hacerla: {enlace}',
+  m_pruebaok: 'Gracias, {nombre}. Recibimos tu prueba. El equipo la revisará y te escribirá.',
+  m_entrevista: 'Hola {nombre}, pasaste a la etapa de entrevista. El equipo te escribirá para acordar el día y la hora.',
+  m_espera: 'Hola {nombre}, tu postulación quedó en lista de espera. Si se libera un cupo, te avisamos.',
+  m_jornada: '¡Felicidades, {nombre}! Aprobaste el taller «{taller}». Aquí puedes bajar tu certificado: {enlace}',
   m_admitida: '¡Felicidades, {nombre}! Fuiste admitido(a) al diplomado «Yo Emprendedor». El equipo te escribirá con los próximos pasos.',
   m_noadmitida: 'Hola {nombre}, gracias por postularte. En esta cohorte no pudimos darte un cupo. Te avisaremos cuando abra la próxima.',
   c_ciudad: 'Santo Domingo',
@@ -147,6 +153,141 @@ function limpiarTextos(vals) {
   return out;
 }
 const plantilla = (k, a, f) => String(TX[k] || TEXTOS_DEF[k]).replace(/\{nombre\}/g, first(a.nombre)).replace(/\{faltan\}/g, (f || []).join(', '));
+
+/* ---------- bancos de preguntas (prueba de admisión y jornadas) ---------- */
+// Formato que escribe el equipo: una pregunta por bloque, separados por una línea en blanco.
+// La primera línea es la pregunta; las otras, las opciones; la correcta empieza con *.
+function parseBanco(texto) {
+  const errores = []; const out = [];
+  String(texto || '').replace(/\r/g, '').split(/\n\s*\n/).map(b => b.trim()).filter(Boolean).forEach((b, i) => {
+    const l = b.split('\n').map(x => x.trim()).filter(Boolean);
+    const q = l[0].replace(/^\d+[.)]\s*/, ''); const ops = l.slice(1).map(x => x.replace(/^[-•]\s*/, ''));
+    const ok = ops.findIndex(x => x.startsWith('*'));
+    if (ops.length < 2) errores.push(`La pregunta ${i + 1} necesita al menos 2 opciones.`);
+    else if (ok < 0 || ops.filter(x => x.startsWith('*')).length > 1) errores.push(`En la pregunta ${i + 1}, marca una sola respuesta correcta con *.`);
+    else out.push({ n: i, q: q.slice(0, 300), ops: ops.map(x => x.replace(/^\*\s*/, '').slice(0, 200)), ok });
+  });
+  return { preguntas: out, errores };
+}
+const BANCO_PRUEBA_DEF = `¿Qué es lo primero que hace un emprendedor antes de vender un producto?
+- Pedir un préstamo
+* Conocer qué necesita su cliente
+- Copiar a la competencia
+
+Un líder que escucha a su equipo...
+* Toma mejores decisiones
+- Pierde autoridad
+- Trabaja más lento
+
+¿Qué significa trabajar en equipo?
+- Que cada uno haga lo suyo sin hablar
+* Unir esfuerzos por una misma meta
+- Que el líder haga todo
+
+Si un proyecto falla, lo mejor es...
+- Abandonarlo para siempre
+- Culpar a otros
+* Aprender del error y ajustar
+
+¿Para qué sirve un presupuesto?
+* Para planificar ingresos y gastos
+- Para gastar más
+- Solo para empresas grandes
+
+La inteligencia emocional ayuda a...
+- Esconder lo que sentimos
+* Reconocer y manejar nuestras emociones
+- Ganar siempre las discusiones
+
+¿Qué es la oratoria?
+- Escribir cartas formales
+* El arte de hablar en público con claridad
+- Memorizar discursos de otros`;
+const TALLERES_DEF = [
+  { id: 'liderazgo', nombre: 'Liderazgo juvenil', activo: true, preguntas: `Un buen líder...
+* Da el ejemplo
+- Manda sin explicar
+- Evita los problemas
+
+¿Qué hace un líder cuando su equipo se equivoca?
+- Lo regaña en público
+* Ayuda a buscar una solución
+- Hace como que no pasó
+
+Liderar es sobre todo...
+- Tener un cargo
+* Inspirar y servir a otros
+- Ser el más popular
+
+¿Qué valor es clave en un líder?
+* La honestidad
+- La rapidez
+- La suerte
+
+Para tomar una buena decisión, un líder...
+- Decide solo y rápido
+* Escucha y analiza las opciones
+- Espera que otro decida
+
+Un líder se comunica...
+- Solo cuando hay problemas
+* De forma clara y respetuosa
+- Gritando para que lo oigan
+
+¿Qué es la responsabilidad?
+* Cumplir con lo que te comprometes
+- Hacer lo que quieras
+- Delegar todo` },
+  { id: 'emprendimiento', nombre: 'Emprende desde cero', activo: true, preguntas: `¿Qué es un emprendimiento?
+* Una idea que se convierte en negocio o proyecto
+- Un empleo en una empresa grande
+- Un préstamo bancario
+
+Antes de lanzar un producto conviene...
+- Gastar en publicidad
+* Probarlo con clientes reales
+- Esperar a tenerlo perfecto
+
+¿Qué es la ganancia?
+- Todo el dinero que entra
+* Lo que queda después de restar los costos
+- El precio del producto
+
+Un cliente satisfecho...
+* Vuelve y recomienda
+- No importa
+- Siempre pide descuento
+
+¿Qué es un plan de negocios?
+- Un permiso del gobierno
+* Un documento que guía cómo funcionará el negocio
+- Una lista de compras
+
+La innovación es...
+* Hacer algo nuevo o mejor
+- Copiar exacto lo que hay
+- Bajar los precios
+
+¿Para qué sirven las redes sociales en un negocio?
+- Solo para entretenerse
+* Para darse a conocer y hablar con clientes
+- No sirven` }
+];
+async function bancos() {
+  const c = (await store.get('config', 'bancos')) || {};
+  const prueba = parseBanco(c.prueba != null ? c.prueba : BANCO_PRUEBA_DEF).preguntas;
+  const talleres = (Array.isArray(c.talleres) ? c.talleres : TALLERES_DEF).map(t => ({ ...t, lista: parseBanco(t.preguntas).preguntas }));
+  return { prueba, pruebaTexto: c.prueba != null ? c.prueba : BANCO_PRUEBA_DEF, talleres, ejemplo: !c.f };
+}
+// Saca n preguntas al azar: primero las que la persona no ha visto; si no alcanzan, completa con las vistas.
+const mezclar = arr => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const azar = (arr, n, evitar = []) => mezclar([...mezclar(arr.filter(x => !evitar.includes(x.n))), ...mezclar(arr.filter(x => evitar.includes(x.n)))].slice(0, n));
+const sinRespuesta = qs => qs.map(x => ({ q: x.q, ops: x.ops }));
+const baseUrl = req => (process.env.RENDER_EXTERNAL_URL || process.env.PUBLIC_URL || ('https://' + (req.headers.host || ''))).replace(/\/$/, '');
+// Mayúsculas: nombres con cada palabra en mayúscula (menos de, del, la...), y frases que empiezan con mayúscula.
+const MENORES = ['de', 'del', 'la', 'las', 'los', 'y', 'e', 'da', 'di'];
+const nombrePropio = s => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase().split(' ').map((w, i) => i > 0 && MENORES.includes(w) ? w : w.replace(/(^|[-'])(\p{L})/gu, (m, a, b) => a + b.toUpperCase())).join(' ');
+const frase = s => String(s || '').trim().replace(/(^|[.!?¡¿]\s+)(\p{Ll})/gu, (m, a, b) => a + b.toUpperCase());
 const MSG = {
   faltan: (a, f) => plantilla('m_faltan', a, f),
   docsOk: a => plantilla('m_docsok', a),
@@ -156,7 +297,7 @@ const MSG = {
   noadmitida: a => plantilla('m_noadmitida', a)
 };
 
-const SEED_VERSION = 3;
+const SEED_VERSION = 4;
 async function seed() {
   if (!(await store.get('config', 'docs'))) await store.put('config', { id: 'docs', ejemplo: true, docs: DEFAULT_DOCS });
   await store.put('config', { id: 'seed', version: SEED_VERSION });
@@ -175,6 +316,24 @@ async function seed() {
     if (estado !== 'recibida') a.log.push({ f: ago(Math.max(d - 1, 0)), tx: MSG.revision(a) });
     if (estado === 'admitida' || estado === 'noadmitida') a.log.push({ f: ago(Math.max(d - 3, 0)), tx: MSG[estado](a) });
     await store.put('apps', a);
+  }
+  // Dos postulaciones de ejemplo en las etapas nuevas: una con la prueba hecha y otra en entrevista.
+  const bk = await bancos();
+  for (const [nombre, provincia, estado, puntos, nota] of [['Daniela Marte Rosario', 'Santiago', 'prueba', 4, ''], ['Brayan Alcántara Díaz', 'San Pedro de Macorís', 'entrevista', 5, 'Habla con seguridad y ya organizó una feria en su liceo. Preguntar si puede los sábados.']]) {
+    const a = { id: uid(), token: uid(), ejemplo: true, nombre, correo: first(nombre).toLowerCase() + '@ejemplo.com', tel: '809-555-01' + (10 + i++), provincia, ocupacion: `Liceo de ejemplo, ${provincia}`, modalidad: 'Técnico-Profesional', motivo: 'Quiero aprender a liderar un proyecto en mi comunidad.', estado, fecha: ago(6), log: [], docs: {}, faltan: [], visto: true };
+    for (const d of DEFAULT_DOCS) a.docs[d] = 'ejemplo.pdf';
+    a.log.push({ f: ago(6), tx: MSG.recibida(a) }, { f: ago(5), tx: MSG.revision(a) }, { f: ago(4), tx: plantilla('m_prueba', a).replace(/\{enlace\}/g, '(enlace a su prueba)') });
+    const qs = bk.prueba.slice(0, 5); const det = qs.map((x, j) => ({ q: x.q, elegida: x.ops[j < puntos ? x.ok : (x.ok + 1) % x.ops.length], correcta: x.ops[x.ok], bien: j < puntos }));
+    a.prueba = { f: new Date(Date.now() - 3 * 864e5).toISOString(), puntos, total: 5, detalle: det };
+    a.log.push({ f: ago(3), tx: plantilla('m_pruebaok', a) });
+    if (estado === 'entrevista') { a.log.push({ f: ago(2), tx: plantilla('m_entrevista', a) }); a.notas = [{ etapa: 'revision', quien: 'Equipo (ejemplo)', f: ago(5), tx: 'Documentos completos y claros.' }, { etapa: 'entrevista', quien: 'Diana (ejemplo)', f: ago(1), tx: nota }]; a.entrevista = { quien: 'Diana (ejemplo)', fecha: ago(1), reco: 'si' }; }
+    await store.put('apps', a);
+  }
+  // Participantes de ejemplo de las Jornadas.
+  const jor = [['Ámbar Lorenzo Pichardo', 'liderazgo', 'Liceo de ejemplo, Santo Domingo Norte', '10-04', [3, 5]], ['Carlos Manuel Taveras', 'liderazgo', 'Liceo de ejemplo, Santo Domingo Norte', '10-04', [5]], ['Génesis Ozuna Matos', 'emprendimiento', 'Politécnico de ejemplo, Boca Chica', '10-06', [4, 4, 5]], ['Luis Miguel Aybar', 'emprendimiento', 'Politécnico de ejemplo, Boca Chica', '10-06', [2]], ['Nicole Paredes Ramírez', 'liderazgo', 'Politécnico de ejemplo, Boca Chica', '10-06', [5]]];
+  for (const [nombre, taller, centro, distrito, intentos] of jor) {
+    const t = TALLERES_DEF.find(x => x.id === taller); const ok = intentos[intentos.length - 1] === 5; const f = ago(2);
+    await store.put('jornadas', { id: uid() + uid(), token: uid(), ejemplo: true, nombre, correo: first(nombre).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') + '@ejemplo.com', tel: '', centro, provincia: 'Santo Domingo', distrito, taller, tallerNombre: t.nombre, creado: new Date(Date.now() - 2 * 864e5).toISOString(), intentos: intentos.map(p => ({ f: new Date(Date.now() - 2 * 864e5).toISOString(), puntos: p, total: 5, ids: [] })), aprobado: ok, fAprobado: ok ? f : undefined, folio: ok ? 'J-EJEMPLO-' + crypto.randomBytes(2).toString('hex').toUpperCase() : undefined });
   }
   // Estudiantes de la cohorte en curso (2026), con notas y asistencia de ejemplo.
   const st = [
@@ -250,9 +409,13 @@ const send = (res, code, obj) => { res.writeHead(code, { 'content-type': 'applic
 const body = (req, max = 100e3) => new Promise((ok, bad) => { let b = ''; req.on('data', c => { b += c; if (b.length > max) { bad(new Error('grande')); req.destroy(); } }); req.on('end', () => { try { ok(b ? JSON.parse(b) : {}); } catch (e) { bad(e); } }); });
 const isTeam = req => TEAM_CODE && crypto.timingSafeEqual(crypto.createHash('sha256').update(String(req.headers['x-team'] || '')).digest(), crypto.createHash('sha256').update(TEAM_CODE).digest());
 const clip = (v, n) => String(v ?? '').trim().slice(0, n);
+const normNombre = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 const hits = new Map(); // límite sencillo de envíos por IP
+// Las jornadas se hacen en grupo desde la misma red (un liceo, un salón): el límite por IP es mucho más alto.
+const jhits = new Map();
+const jlimited = req => { const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress).split(',')[0]; const now = Date.now(); const h = (jhits.get(ip) || []).filter(t => now - t < 3600e3); h.push(now); jhits.set(ip, h); if (jhits.size > 5000) jhits.clear(); return h.length > 3000; };
 const limited = req => { const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress).split(',')[0]; const now = Date.now(); const h = (hits.get(ip) || []).filter(t => now - t < 3600e3); h.push(now); hits.set(ip, h); return h.length > 30; };
-const publicApp = a => ({ id: a.id, nombre: a.nombre, estado: a.estado, fecha: a.fecha, log: a.log, faltan: a.faltan || [], docs: a.docs && !Array.isArray(a.docs) ? a.docs : {}, autorizado: !!(a.consent && a.consent.version) });
+const publicApp = a => ({ id: a.id, nombre: a.nombre, estado: a.estado, fecha: a.fecha, log: a.log, faltan: a.faltan || [], docs: a.docs && !Array.isArray(a.docs) ? a.docs : {}, autorizado: !!(a.consent && a.consent.version), prueba: a.estado === 'prueba' && !a.prueba ? 'pendiente' : (a.prueba ? 'hecha' : '') });
 
 async function handle(req, res) {
   const url = new URL(req.url, 'http://x');
@@ -269,7 +432,7 @@ async function handle(req, res) {
     res.writeHead(200, h); return res.end(svg);
   }
   if (req.method === 'GET' && (p === '/terminos' || p === '/terminos/')) { res.writeHead(302, { location: '/#terminos' }); return res.end(); }
-  if (req.method === 'GET' && p === '/api/public/config') return send(res, 200, { docs: await reqDocs(), terminos: terminos(), equipo: { version: EQUIPO_V, texto: EQUIPO_TEXTO }, textos: TX, textosDef: TEXTOS_DEF });
+  if (req.method === 'GET' && p === '/api/public/config') return send(res, 200, { docs: await reqDocs(), terminos: terminos(), equipo: { version: EQUIPO_V, texto: EQUIPO_TEXTO }, textos: TX, textosDef: TEXTOS_DEF, talleres: (await bancos()).talleres.filter(t => t.activo && t.lista.length >= 5).map(t => ({ id: t.id, nombre: t.nombre })) });
 
   // ----- público: postulantes -----
   if (req.method === 'POST' && p === '/api/public/apply') {
@@ -277,21 +440,21 @@ async function handle(req, res) {
     if (TX.abiertas === 'no') return send(res, 403, { error: TX.cerrado || TEXTOS_DEF.cerrado });
     const b = await body(req, 9e6).catch(() => null);
     if (!b) return send(res, 413, { error: 'Los archivos pesan demasiado. Cada uno puede pesar hasta 3 MB.' });
-    const a = { id: uid(), token: crypto.randomBytes(12).toString('hex'), nombre: clip(b.nombre, 80), correo: clip(b.correo, 100), tel: clip(b.tel, 30), provincia: clip(b.provincia, 40), ocupacion: clip(b.ocupacion, 80), modalidad: clip(b.modalidad, 40), motivo: clip(b.motivo, 1200), docs: {}, estado: 'recibida', fecha: iso(new Date()), creado: new Date().toISOString(), visto: false, log: [] };
+    const a = { id: uid(), token: crypto.randomBytes(12).toString('hex'), nombre: nombrePropio(clip(b.nombre, 80)), correo: clip(b.correo, 100).toLowerCase(), tel: clip(b.tel, 30), provincia: clip(b.provincia, 40), ocupacion: clip(b.ocupacion, 80), modalidad: clip(b.modalidad, 40), motivo: frase(clip(b.motivo, 1200)), docs: {}, estado: 'recibida', fecha: iso(new Date()), creado: new Date().toISOString(), visto: false, log: [] };
     if (!a.nombre || !a.correo || !a.tel || !a.ocupacion || !a.motivo) return send(res, 400, { error: 'Faltan datos.' });
     const cs = leerConsent(b.consent); if (cs.error) return send(res, 400, { error: cs.error });
     a.consent = cs.consent;
     const strs = {}; if (b.docs && typeof b.docs === 'object' && !Array.isArray(b.docs)) for (const [k, v] of Object.entries(b.docs)) if (typeof v === 'string') strs[k] = v;
     a.docs = Object.assign(cleanDocs(strs), await saveFiles(a, b.docs));
     delete a._malos;
-    a.log.push({ f: a.fecha, tx: MSG.recibida(a) });
+    a.log.push({ f: a.fecha, k: 'recibida', tx: MSG.recibida(a) });
     a.faltan = (await reqDocs()).filter(d => !a.docs[d]);
-    if (a.faltan.length) a.log.push({ f: a.fecha, tx: MSG.faltan(a, a.faltan) });
+    if (a.faltan.length) a.log.push({ f: a.fecha, k: 'faltan', tx: MSG.faltan(a, a.faltan) });
     await store.put('apps', a);
     mail.postulacion(a, a.log).catch(e => console.error('correo', e));
     return send(res, 200, { id: a.id, token: a.token });
   }
-  if (p === '/api/public/me' || p === '/api/public/letter' || p === '/api/public/docs' || p === '/api/public/consent') {
+  if (p === '/api/public/me' || p === '/api/public/letter' || p === '/api/public/docs' || p === '/api/public/consent' || p === '/api/public/prueba') {
     const b = req.method === 'POST' ? await body(req, p === '/api/public/docs' ? 9e6 : 100e3).catch(() => null) : Object.fromEntries(url.searchParams);
     if (!b) return send(res, 413, { error: 'Los archivos pesan demasiado. Cada uno puede pesar hasta 3 MB.' });
     const a = await store.get('apps', clip(b.id, 40));
@@ -304,8 +467,24 @@ async function handle(req, res) {
       delete a.docs[doc];
       if (a.files && a.files[doc]) { await store.del('files', a.files[doc].id); delete a.files[doc]; }
       a.faltan = (await reqDocs()).filter(d => !a.docs[d]);
-      a.log.push({ f: iso(new Date()), tx: `Quitaste «${doc}». Puedes subirlo de nuevo cuando quieras.` });
+      a.log.push({ f: iso(new Date()), k: 'quito', tx: `Quitaste «${doc}». Puedes subirlo de nuevo cuando quieras.` });
       await store.put('apps', a);
+    } else if (p === '/api/public/prueba' && req.method === 'POST') {
+      // Prueba de admisión: 5 preguntas al azar del banco; se guardan con la postulación y se califican aquí.
+      if (a.prueba) return send(res, 200, { hecha: true });
+      if (a.estado !== 'prueba') return send(res, 400, { error: 'Tu postulación no tiene una prueba pendiente.' });
+      if (!Array.isArray(b.respuestas)) {
+        if (!a.pruebaPend) { const bk = await bancos(); if (bk.prueba.length < 5) return send(res, 400, { error: 'La prueba todavía no está lista. Vuelve más tarde.' }); a.pruebaPend = { f: new Date().toISOString(), qs: azar(bk.prueba, 5) }; await store.put('apps', a); }
+        return send(res, 200, { preguntas: sinRespuesta(a.pruebaPend.qs) });
+      }
+      if (!a.pruebaPend) return send(res, 400, { error: 'Abre la prueba otra vez.' });
+      const det = a.pruebaPend.qs.map((x, i) => ({ q: x.q, elegida: x.ops[Number(b.respuestas[i])] ?? '', correcta: x.ops[x.ok], bien: Number(b.respuestas[i]) === x.ok }));
+      a.prueba = { f: new Date().toISOString(), puntos: det.filter(d => d.bien).length, total: det.length, detalle: det };
+      delete a.pruebaPend; a.visto = false;
+      a.log.push({ f: iso(new Date()), k: 'pruebaok', tx: plantilla('m_pruebaok', a) });
+      await store.put('apps', a);
+      mail.postulacion(a, a.log.slice(logAntes)).catch(e => console.error('correo', e));
+      return send(res, 200, { hecha: true });
     } else if (p === '/api/public/consent' && req.method === 'POST') {
       // Para postulaciones que entraron antes del aviso: la persona lo acepta desde «Mi solicitud».
       if (a.consent && a.consent.version) return send(res, 400, { error: 'Ya aceptaste los Términos y condiciones.' });
@@ -324,8 +503,8 @@ async function handle(req, res) {
       const antes = (a.faltan || []).length;
       a.faltan = (await reqDocs()).filter(d => !a.docs[d]);
       a.docsNuevos = true; a.visto = false;
-      if (antes && !a.faltan.length) a.log.push({ f: iso(new Date()), tx: MSG.docsOk(a) });
-      else if (a.faltan.length) a.log.push({ f: iso(new Date()), tx: MSG.faltan(a, a.faltan) });
+      if (antes && !a.faltan.length) a.log.push({ f: iso(new Date()), k: 'docsok', tx: MSG.docsOk(a) });
+      else if (a.faltan.length) a.log.push({ f: iso(new Date()), k: 'faltan', tx: MSG.faltan(a, a.faltan) });
       await store.put('apps', a);
     }
     if ((a.log || []).length > logAntes) mail.postulacion(a, a.log.slice(logAntes)).catch(e => console.error('correo', e));
@@ -339,15 +518,89 @@ async function handle(req, res) {
     return send(res, 200, { app: publicApp(a), st: st && { cohorte: st.cohorte, notas: st.notas, asistencia: st.asistencia, participacion: st.participacion }, letters });
   }
 
+  // ----- público: jornadas (taller, 5 preguntas y certificado) -----
+  if (req.method === 'GET' && p === '/api/public/certificado') {
+    const [id, tk] = String(url.searchParams.get('c') || '').split('.');
+    const r = id && await store.get('jornadas', clip(id, 40));
+    if (!r || !tk || r.token !== tk || !r.aprobado) { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }); return res.end('No encontramos ese certificado.'); }
+    const pdf = certificado({ nombre: r.nombre, taller: r.tallerNombre, fecha: r.fAprobado, folio: r.folio, centro: r.centro, ciudad: TX.c_ciudad, organizacion: TX.c_org ? 'Fundación ' + String(TX.c_org).replace(/^Fundaci[oó]n /i, '') : '' });
+    const nom = ('Certificado ' + r.nombre).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w -]/g, '').trim().replace(/\s+/g, '_');
+    res.writeHead(200, { 'content-type': 'application/pdf', 'content-length': pdf.length, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'content-disposition': `${url.searchParams.get('bajar') ? 'attachment' : 'inline'}; filename="${nom}.pdf"` });
+    return res.end(pdf);
+  }
+  if (p.startsWith('/api/public/jornada/') && req.method === 'POST') {
+    if (jlimited(req)) return send(res, 429, { error: 'Hay demasiadas personas a la vez desde esta red. Espera un minuto e intenta de nuevo.' });
+    const b = await body(req).catch(() => null); if (!b) return send(res, 400, { error: 'Dato inválido.' });
+    const bk = await bancos();
+    if (p === '/api/public/jornada/inicio') {
+      const t = bk.talleres.find(x => x.id === b.taller && x.activo);
+      if (!t) return send(res, 400, { error: 'Elige un taller de la lista.' });
+      if (t.lista.length < 5) return send(res, 400, { error: 'Ese taller todavía no tiene sus preguntas listas.' });
+      const r = { id: uid() + uid(), token: crypto.randomBytes(12).toString('hex'), nombre: nombrePropio(clip(b.nombre, 80)), correo: clip(b.correo, 100).toLowerCase(), tel: clip(b.tel, 30), centro: nombrePropio(clip(b.centro, 120)), provincia: clip(b.provincia, 40), distrito: clip(b.distrito, 20), taller: t.id, tallerNombre: t.nombre, creado: new Date().toISOString(), intentos: [], aprobado: false };
+      if (r.nombre.split(' ').length < 2) return send(res, 400, { error: 'Escribe tu nombre y tu apellido, así saldrán en el certificado.' });
+      if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(r.correo)) return send(res, 400, { error: 'Revisa tu correo: ahí te llega el certificado.' });
+      if (!r.centro) return send(res, 400, { error: 'Escribe tu centro educativo.' });
+      const cs = leerConsent(b.consent); if (cs.error) return send(res, 400, { error: cs.error.replace('enviar tu postulación', 'empezar') });
+      r.consent = cs.consent;
+      r.pend = { f: new Date().toISOString(), qs: azar(t.lista, 5) };
+      await store.put('jornadas', r);
+      return send(res, 200, { id: r.id, token: r.token, nombre: r.nombre, taller: t.nombre, preguntas: sinRespuesta(r.pend.qs) });
+    }
+    const r = await store.get('jornadas', clip(b.id, 40));
+    if (!r || !b.token || r.token !== b.token) return send(res, 404, { error: 'No encontramos tu jornada. Empieza otra vez.' });
+    const cert = { nombre: r.nombre, taller: r.tallerNombre, fecha: r.fAprobado, folio: r.folio, centro: r.centro };
+    if (p === '/api/public/jornada/ver') return send(res, 200, { aprobado: r.aprobado, cert: r.aprobado ? cert : null, nombre: r.nombre, taller: r.tallerNombre, preguntas: !r.aprobado && r.pend ? sinRespuesta(r.pend.qs) : null });
+    if (r.aprobado) return send(res, 200, { aprobado: true, cert });
+    if (p === '/api/public/jornada/otra') {
+      if (r.intentos.length >= 10) return send(res, 400, { error: 'Ya usaste los 10 intentos. Pídele ayuda a quien facilita el taller.' });
+      const t = bk.talleres.find(x => x.id === r.taller); if (!t) return send(res, 400, { error: 'Ese taller ya no está disponible.' });
+      const usadas = r.intentos.flatMap(x => x.ids || []);
+      r.pend = { f: new Date().toISOString(), qs: azar(t.lista, 5, usadas) };
+      await store.put('jornadas', r);
+      return send(res, 200, { preguntas: sinRespuesta(r.pend.qs) });
+    }
+    if (p === '/api/public/jornada/responder') {
+      if (!r.pend || !Array.isArray(b.respuestas)) return send(res, 400, { error: 'Abre las preguntas otra vez.' });
+      const bien = r.pend.qs.map((x, i) => Number(b.respuestas[i]) === x.ok);
+      const puntos = bien.filter(Boolean).length;
+      r.intentos.push({ f: new Date().toISOString(), puntos, total: bien.length, ids: r.pend.qs.map(x => x.n) });
+      delete r.pend;
+      if (puntos === bien.length) {
+        r.aprobado = true; r.fAprobado = iso(new Date());
+        r.folio = 'J-' + r.fAprobado.replace(/-/g, '').slice(2) + '-' + crypto.randomBytes(2).toString('hex').toUpperCase();
+        await store.put('jornadas', r);
+        const enlace = `${baseUrl(req)}/?c=${r.id}.${r.token}#jornada`;
+        const texto = String(TX.m_jornada || TEXTOS_DEF.m_jornada).replace(/\{nombre\}/g, first(r.nombre)).replace(/\{taller\}/g, r.tallerNombre).replace(/\{enlace\}/g, enlace);
+        mail.jornada(r, texto, enlace).catch(e => console.error('correo', e));
+        return send(res, 200, { aprobado: true, puntos, total: bien.length, cert: { nombre: r.nombre, taller: r.tallerNombre, fecha: r.fAprobado, folio: r.folio, centro: r.centro } });
+      }
+      await store.put('jornadas', r);
+      return send(res, 200, { aprobado: false, puntos, total: bien.length, malas: bien.map((x, i) => x ? null : i + 1).filter(Boolean), quedan: 10 - r.intentos.length });
+    }
+    return send(res, 404, { error: 'No existe.' });
+  }
+
   // ----- equipo -----
   if (p.startsWith('/api/team')) {
     if (!isTeam(req)) return send(res, 401, { error: 'Código incorrecto.' });
+    if (req.method === 'GET' && p === '/api/team/certificado') {
+      const r = await store.get('jornadas', clip(url.searchParams.get('id'), 40));
+      if (!r || !r.aprobado) return send(res, 404, { error: 'Esa persona todavía no tiene certificado.' });
+      const pdf = certificado({ nombre: r.nombre, taller: r.tallerNombre, fecha: r.fAprobado, folio: r.folio, centro: r.centro, ciudad: TX.c_ciudad, organizacion: TX.c_org ? 'Fundación ' + String(TX.c_org).replace(/^Fundaci[oó]n /i, '') : '' });
+      res.writeHead(200, { 'content-type': 'application/pdf', 'content-length': pdf.length, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'content-disposition': 'inline; filename="certificado.pdf"' });
+      return res.end(pdf);
+    }
     if (req.method === 'GET' && p === '/api/team/state') {
       const out = { guardado: store.mode, ahora: new Date().toISOString() };
       for (const k of KINDS) out[k] = await store.list(k);
-      out.apps = out.apps.map(({ token, ...a }) => a);
+      out.apps = out.apps.map(({ token, pruebaPend, ...a }) => a);
+      out.jornadas = out.jornadas.map(({ token, pend, consent, ...r }) => ({ ...r, menor: !!(consent && consent.mayor === false), intentos: (r.intentos || []).map(({ ids, ...x }) => x) }));
+      const bk = await bancos(); out.bancos = { prueba: bk.pruebaTexto, talleres: bk.talleres.map(({ lista, ...t }) => ({ ...t, n: lista.length })), ejemplo: bk.ejemplo };
       out.mails = out.mails.slice(0, 200);
       out.mailCfg = await mail.cfg(); out.mailInfo = mail.info();
+      // Compromiso del equipo: se pide por persona (por su nombre), no solo por aparato.
+      const quien = normNombre(decodeURIComponent(String(req.headers['x-nombre'] || '')));
+      out.equipo = { version: EQUIPO_V, texto: EQUIPO_TEXTO, acepto: !!quien && out.teamterms.some(t => t.version === EQUIPO_V && normNombre(t.nombre) === quien) };
       return send(res, 200, out);
     }
     if (req.method === 'GET' && p === '/api/team/file') {
@@ -358,7 +611,11 @@ async function handle(req, res) {
       return res.end(buf);
     }
     if (req.method === 'POST' && p === '/api/team/reset') {
-      await store.clear(); await seed(); await mailSeed(); await consentSeed(); await cargarTextos();
+      // Reiniciar borra los datos de la demo, pero no quién aceptó el compromiso ni los Ajustes del equipo.
+      const guardar = [...(await store.list('teamterms')).map(o => ['teamterms', o]), ...['textos', 'textoshist', 'bancos'].map(id => ['config', id])];
+      const quedan = []; for (const [k, o] of guardar) { const v = typeof o === 'string' ? await store.get(k, o) : o; if (v) quedan.push([k, v]); }
+      await store.clear(); for (const [k, v] of quedan) await store.put(k, v);
+      await seed(); await mailSeed(); await consentSeed(); await cargarTextos();
       return send(res, 200, { ok: true });
     }
     if (req.method === 'POST' && p === '/api/team/acepto') {
@@ -385,6 +642,19 @@ async function handle(req, res) {
       const old = await store.get(m[1], o.id);
       if (m[1] === 'apps' && old) { o.token = old.token; o.files = old.files; if (old.consent) o.consent = old.consent; else delete o.consent; }
       if (m[1] === 'apps' && !old) delete o.consent;
+      if (m[1] === 'apps' && old) { const nueva = o.pruebaNueva === true; delete o.pruebaNueva; for (const k of ['prueba', 'pruebaPend']) { if (old[k] && !nueva) o[k] = old[k]; else delete o[k]; } }
+      if (m[1] === 'apps' && Array.isArray(o.log)) {
+        const n0 = old && Array.isArray(old.log) ? old.log.length : 0;
+        for (let i = n0; i < o.log.length; i++) if (o.log[i] && typeof o.log[i].tx === 'string') o.log[i].tx = o.log[i].tx.replace(/\{enlace\}/g, `${baseUrl(req)}/?s=${o.id}.${o.token}#mi-estado`).slice(0, 1500);
+      }
+      if (m[1] === 'config' && o.id === 'bancos') {
+        const errores = []; const prueba = clip(o.prueba, 20000); const r1 = parseBanco(prueba); r1.errores.forEach(e => errores.push('Prueba de admisión: ' + e));
+        if (r1.preguntas.length < 5) errores.push('La prueba de admisión necesita al menos 5 preguntas.');
+        const talleres = (Array.isArray(o.talleres) ? o.talleres : []).slice(0, 30).map(t => ({ id: clip(t.id, 40).replace(/[^a-z0-9-]/g, '') || uid(), nombre: clip(t.nombre, 80).replace(/\s+/g, ' ').replace(/^./, c => c.toUpperCase()), activo: t.activo !== false, preguntas: clip(t.preguntas, 20000) }));
+        for (const t of talleres) { if (!t.nombre) errores.push('Un taller no tiene nombre.'); const r = parseBanco(t.preguntas); r.errores.forEach(e => errores.push(`${t.nombre}: ${e}`)); if (t.activo && r.preguntas.length < 5) errores.push(`${t.nombre}: necesita al menos 5 preguntas para poder abrirse.`); }
+        if (errores.length) return send(res, 400, { error: errores.slice(0, 6).join(' ') });
+        o = { id: 'bancos', prueba, talleres, f: new Date().toISOString(), quien: clip(o.quien, 60) };
+      }
       if (m[1] === 'config' && o.id === 'mail') o = mail.limpiarCfg(o, old);
       if (m[1] === 'config' && o.id === 'textoshist') return send(res, 400, { error: 'El historial no se cambia a mano.' });
       if (m[1] === 'config' && o.id === 'textos') {

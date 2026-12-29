@@ -153,6 +153,26 @@ textarea{min-height:120px;resize:vertical}
 .s-revision{color:var(--amb);background:rgba(246,183,92,.1);border-color:rgba(246,183,92,.3)}
 .s-admitida{color:var(--cy);background:rgba(63,224,207,.1);border-color:rgba(63,224,207,.3)}
 .s-noadmitida{color:var(--mut);background:rgba(154,161,199,.08);border-color:rgba(154,161,199,.22)}
+.s-prueba{color:#ffd27a;background:rgba(255,210,122,.1);border-color:rgba(255,210,122,.32)}
+.s-entrevista{color:#7cc4ff;background:rgba(124,196,255,.1);border-color:rgba(124,196,255,.3)}
+.s-espera{color:#c9b8ff;background:rgba(201,184,255,.06);border-color:rgba(201,184,255,.28);border-style:dashed}
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(232px,1fr);gap:12px;overflow-x:auto;padding:2px 2px 12px;margin-top:14px;scroll-snap-type:x proximity}
+.bcol{border:1px solid var(--line);border-radius:18px;padding:12px;background:rgba(255,255,255,.025);scroll-snap-align:start;min-height:170px}
+.bcol h4{margin:0 0 10px;display:flex;align-items:center;gap:8px;font-size:13.5px}
+.bcol h4 b{margin-left:auto;font-size:12px;color:var(--mut);font-weight:600}
+.bcard{display:block;width:100%;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:13px;background:rgba(255,255,255,.045);margin-bottom:8px;cursor:pointer;color:var(--ink);font:inherit;transition:border-color .2s,transform .2s}
+.bcard:hover{border-color:var(--line2);transform:translateY(-1px)}
+.bcard small{display:block;color:var(--mut);font-size:12px;margin-top:3px}
+.q{border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-top:12px;background:rgba(255,255,255,.03)}
+.q p{margin:0 0 8px;font-weight:600}
+.q label.chk{display:flex;gap:10px;align-items:flex-start;margin:6px 0;padding:11px 12px;border:1px solid var(--line2);border-radius:12px;font-weight:400;cursor:pointer}
+.q label.chk:has(input:checked){border-color:rgba(63,224,207,.55);background:rgba(63,224,207,.07)}
+.track.t5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.track.t5::before,.track.t5 .fill{left:10%}.track.t5::before{right:10%}
+.certmini{margin:18px auto 6px;max-width:420px;aspect-ratio:1.414;border-radius:10px;background:#fbf8f1;color:#000070;box-shadow:inset 0 0 0 2px #000070,inset 0 0 0 7px #fbf8f1,inset 0 0 0 8px #b29252,0 18px 40px rgba(0,0,0,.35);display:grid;place-content:center;gap:4px;padding:22px;text-align:center;font-family:Georgia,'Times New Roman',serif;border-left:6px solid #dd0a00}
+.certmini small{font:700 10px Inter,sans-serif;letter-spacing:.14em}
+.certmini b{font-style:italic;font-size:clamp(19px,5.4vw,27px);line-height:1.15;margin:8px 0 4px}
+.certmini span{color:#dd0a00;font:700 13px Inter,sans-serif}
 .sim{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;border:1px dashed rgba(154,161,199,.5);color:var(--mut);border-radius:7px;padding:1px 7px;vertical-align:middle;white-space:nowrap}
 .tag{display:inline-block;font-size:11px;font-weight:600;color:var(--dim);border:1px solid var(--line2);border-radius:6px;padding:0 6px;margin-left:6px;vertical-align:middle}
 .newdot{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--cy)}
@@ -315,7 +335,10 @@ const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slic
 const RM=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
 const raf=window.requestAnimationFrame?f=>requestAnimationFrame(f):f=>setTimeout(()=>f(Date.now()),16);
 const now=()=>window.performance?performance.now():Date.now();
-const ESTADOS={recibida:'Recibida',revision:'En revisión',admitida:'Admitida',noadmitida:'No admitida'};
+const ESTADOS={recibida:'Recibida',revision:'En revisión',prueba:'Prueba',entrevista:'Entrevista',espera:'Lista de espera',admitida:'Admitida',noadmitida:'No admitida'};
+const MENORES=['de','del','la','las','los','y','e','da','di'];
+const nombreBonito=v=>String(v||'').trim().replace(/\s+/g,' ').toLowerCase().split(' ').map((w,i)=>i>0&&MENORES.includes(w)?w:w.replace(/(^|[-'])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase())).join(' ');
+const frase=v=>String(v||'').trim().replace(/(^|[.!?¡¿]\s+)(\p{Ll})/gu,(m,a,b)=>a+b.toUpperCase());
 const COHORTE='Yo Emprendedor 2027';
 const COHORTE_ACTUAL='Yo Emprendedor 2026';
 const CURSOS=['Liderazgo','Oratoria','Emprendimiento','Inteligencia emocional'];
@@ -374,9 +397,10 @@ const docsOf=a=>Array.isArray(a.docs)?Object.fromEntries(a.docs.map((d,i)=>['Doc
 const faltan=a=>a.faltan||[];
 function waLink(tel,msg){let d=String(tel||'').replace(/\D/g,'');if(d.length===10&&/^(809|829|849)/.test(d))d='1'+d;if(d.length<10)return'';return`https://wa.me/${d}?text=${encodeURIComponent(msg)}`}
 const waMsg=a=>faltan(a).length?`Hola ${first(a.nombre)}, para completar tu postulación al diplomado «Yo Emprendedor» de Impulsa tu Liderazgo RD nos falta: ${faltan(a).join(', ')}. Puedes subirlo desde «Mi solicitud» en la página de postulación.`:(a.log&&a.log.length?a.log[a.log.length-1].tx:autoMsg(a,a.estado));
-let CFG=null;async function cfg(){if(CFG)return CFG;try{CFG=await api('/api/public/config')}catch(e){CFG={docs:[]}}const p=$('pieT');if(p&&CFG.textos)p.textContent=T('pie');return CFG}
+let CFG=null;async function cfg(){if(CFG)return CFG;try{CFG=await api('/api/public/config')}catch(e){return{docs:[],fallo:true}}const p=$('pieT');if(p&&CFG.textos)p.textContent=T('pie');return CFG}
 const T=k=>{const t=CFG&&CFG.textos,d=CFG&&CFG.textosDef;return t&&t[k]!=null?t[k]:d&&d[k]!=null?d[k]:''};
 const plant=(k,a,f)=>String(T(k)).replace(/\{nombre\}/g,first(a.nombre)).replace(/\{faltan\}/g,(f||[]).join(', '));
+const AYUDA_BANCO='Una pregunta por bloque, con una línea en blanco entre una y otra. La primera línea es la pregunta; debajo va una opción por línea. Marca la correcta con * al principio y las otras con -. Cada vez salen 5 al azar, así que conviene tener 10 o más.';
 const TIPO_IC={Donante:'heart',Aliado:'hand',Voluntario:'users',Estudiante:'grad'};
 
 /* ---------- estado y servidor ---------- */
@@ -385,8 +409,9 @@ let S=null;
 let ui={fil:'todas',cfil:'Todos',draft:LS.get('itl-draft')||{}};
 let team=LS.get('itl-team');
 let mine=LS.get('itl-mine');
+(()=>{try{const q=new URLSearchParams(location.search),sv=q.get('s'),cv=q.get('c'),ok=/^[a-z0-9]+\.[a-z0-9]+$/i;if(sv&&ok.test(sv)){const[id,token]=sv.split('.');mine={id,token};LS.set('itl-mine',mine)}if(cv&&ok.test(cv)){const[id,token]=cv.split('.');LS.set('itl-jor',{id,token})}if(sv||cv)history.replaceState(null,'',location.pathname+location.hash)}catch(e){}})();
 async function api(path,opt={}){
- const r=await fetch(path,{...opt,headers:{'content-type':'application/json',...(team?{'x-team':team}:{}),...(opt.headers||{})}});
+ const r=await fetch(path,{...opt,headers:{'content-type':'application/json',...(team?{'x-team':team,'x-nombre':encodeURIComponent(LS.get('itl-yo')||'')}:{}),...(opt.headers||{})}});
  const j=await r.json().catch(()=>({}));
  if(!r.ok){const e=new Error(j.error||'No se pudo conectar. Intenta de nuevo.');e.status=r.status;throw e}
  return j;
@@ -413,10 +438,10 @@ function afterPaint(root){
  root.querySelectorAll('[data-n]').forEach(e=>{const to=+e.dataset.n,suf=e.dataset.suf||'';if(RM||!to){e.textContent=to+suf;return}const t0=now(),d=900;const f=()=>{const k=Math.min(1,(now()-t0)/d),v=Math.round(to*(1-Math.pow(1-k,3)));e.textContent=v+suf;if(k<1)raf(f)};raf(f)});
 }
 
-const STU=['inicio','postular','mi-estado'];
-const TEAM=['hoy','postulaciones','estudiantes','reportes','crm','correos','ajustes'];
-const TAB={inicio:'Inicio',postular:'Postularme','mi-estado':'Mi solicitud',hoy:'Hoy',postulaciones:'Postulaciones',estudiantes:'Estudiantes',reportes:'Reportes',crm:'Contactos (CRM)',correos:'Correos',ajustes:'Ajustes',terminos:'Términos'};
-const TABI={inicio:'home',postular:'form','mi-estado':'track',hoy:'sun',postulaciones:'inbox',estudiantes:'grad',reportes:'chart',crm:'users',correos:'mail',ajustes:'gear',terminos:'doc'};
+const STU=['inicio','postular','mi-estado','jornada'];
+const TEAM=['hoy','postulaciones','jornadas','estudiantes','reportes','crm','correos','ajustes'];
+const TAB={inicio:'Inicio',postular:'Postularme','mi-estado':'Mi solicitud',jornada:'Jornadas',jornadas:'Jornadas',hoy:'Hoy',postulaciones:'Postulaciones',estudiantes:'Estudiantes',reportes:'Reportes',crm:'Contactos (CRM)',correos:'Correos',ajustes:'Ajustes',terminos:'Términos'};
+const TABI={inicio:'home',postular:'form','mi-estado':'track',jornada:'spark',jornadas:'spark',hoy:'sun',postulaciones:'inbox',estudiantes:'grad',reportes:'chart',crm:'users',correos:'mail',ajustes:'gear',terminos:'doc'};
 const route=()=>{const h=location.hash.slice(1);return TAB[h]?h:'inicio'};
 function moveInd(){const a=document.querySelector('#tabs a.on'),i=$('tind');if(!a||!i)return;i.style.width=a.offsetWidth+'px';i.style.transform=`translateX(${a.offsetLeft}px)`;const p=a.parentElement;if(p&&p.scrollWidth>p.clientWidth&&(a.offsetLeft<p.scrollLeft||a.offsetLeft+a.offsetWidth>p.scrollLeft+p.clientWidth))p.scrollLeft=a.offsetLeft-12}
 addEventListener('resize',moveInd);
@@ -429,11 +454,11 @@ async function render(){
  moveInd();
  if(isTeam){
   if(!team)return login();
-  const eq=(await cfg()).equipo;if(eq&&LS.get('itl-team-ok')!==eq.version)return compromiso(eq);
   if(!S){loading('Cargando el panel… Si la demo estuvo dormida, la primera vez puede tardar hasta un minuto.');try{await loadTeam()}catch(e){if(e.status===401){team=null;LS.del('itl-team');return login('Ese código no es correcto.')}show(`<div class="card">${empty('refresh',esc(e.message))}<div class="row" style="justify-content:center"><button id="rt">${ic('refresh')}Intentar de nuevo</button></div></div>`);$('rt').onclick=render;return}return render()}
+  if(!S.equipo||!S.equipo.acepto)return compromiso(S.equipo||{texto:'',version:''});
  }
  if(!CFG){if(!isTeam)loading();await cfg();if(route()!==r)return}
- ({inicio,postular,'mi-estado':miEstado,hoy,postulaciones,estudiantes,reportes,crm,correos,ajustes,terminos})[r]();
+ ({inicio,postular,'mi-estado':miEstado,jornada:jornadaPub,jornadas:jornadasEq,hoy,postulaciones,estudiantes,reportes,crm,correos,ajustes,terminos})[r]();
 }
 
 /* ---------- vista postulante ---------- */
@@ -511,6 +536,7 @@ function postular(){
  </form></div>`);
  for(const k of['nombre','correo','tel','provincia','ocupacion','modalidad','motivo'])if(d[k])$(k).value=d[k];
  bindEdad($('f'));
+ $('nombre').addEventListener('blur',()=>{const n=$('nombre');if(n.value.trim())n.value=nombreBonito(n.value)});
  cfg().then(c=>{const ab=$('avisoBox');if(ab)ab.innerHTML=avisoHTML();const box=$('docsBox');if(!box)return;box.innerHTML=`<h3 style="margin:22px 0 2px">Documentos</h3><p class="tiny mut">Si no los tienes a mano, puedes enviarlos después desde «Mi solicitud». Sube un PDF o una foto de hasta 3 MB. Solo el equipo de la fundación puede verlos.</p>`+(c.docs.length?c.docs.map((n,i)=>`<label for="doc${i}">${esc(n)}</label><input id="doc${i}" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" data-doc="${esc(n)}">`).join(''):`<label for="doc0">Documento <span>(opcional)</span></label><input id="doc0" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" data-doc="Documento 1">`)});
  const meter=()=>{const n=FIELDS.filter(k=>$(k).value.trim()).length;$('meter').style.width=(n/FIELDS.length*100)+'%';$('meterT').textContent=n===FIELDS.length?'Todo listo para enviar':`${n} de ${FIELDS.length} datos completos`;FIELDS.forEach(k=>$(k).classList.toggle('okf',!!$(k).value.trim()))};
  meter();
@@ -536,14 +562,15 @@ async function miEstado(){
  if(route()!=='mi-estado')return;
  const{app:a,st:s,letters}=r;
  const no=a.estado==='noadmitida';
- const idx=s?3:['recibida','revision',no?'noadmitida':'admitida'].indexOf(a.estado);
- const steps=[['Recibida','inbox'],['En revisión','track'],[no?'No admitida':'Admitida',no?'x':'check'],['Estudiante','grad']];
+ const idx=s?4:({recibida:0,revision:1,prueba:2,entrevista:2,espera:2,admitida:3,noadmitida:3})[a.estado]??0;
+ const steps=[['Recibida','inbox'],['En revisión','track'],[a.estado==='espera'?'En espera':'Prueba y entrevista','pen'],[no?'No admitida':'Admitida',no?'x':'check'],['Estudiante','grad']];
  show(`<div style="max-width:760px;margin:0 auto" class="st">
  <div class="card hl" style="--i:0">
   <div class="row"><div class="sp"><p class="mut small" style="margin:0">Tu postulación</p><h2 style="margin:2px 0 0">Hola, ${esc(first(a.nombre))}</h2></div>${pill(a.estado)}</div>
-  <div class="track" aria-label="Avance de tu solicitud"><span class="fill" data-fill="${idx/3*75}%"></span>${steps.map(([t,i],k)=>`<div class="${k<=idx&&!(no&&k===2)?'done':''} ${k===idx&&k<3&&!no?'cur':''} ${no&&k===2?'no':''}"><i>${ic(i)}</i>${t}</div>`).join('')}</div>
-  ${a.estado==='recibida'||a.estado==='revision'?`<div class="row" style="margin-top:16px"><span class="live sp"><span class="dot"></span>El equipo de la fundación ya puede ver tu solicitud. Vuelve aquí para ver cómo avanza.</span><button class="plain sm" id="rf">${ic('refresh')}Actualizar</button></div>`:''}
+  <div class="track t5" aria-label="Avance de tu solicitud"><span class="fill" data-fill="${idx/4*80}%"></span>${steps.map(([t,i],k)=>`<div class="${k<=idx&&!(no&&k===3)?'done':''} ${k===idx&&k<4&&!no?'cur':''} ${no&&k===3?'no':''}"><i>${ic(i)}</i>${t}</div>`).join('')}</div>
+  ${['recibida','revision','prueba','entrevista','espera'].includes(a.estado)?`<div class="row" style="margin-top:16px"><span class="live sp"><span class="dot"></span>El equipo de la fundación ya puede ver tu solicitud. Vuelve aquí para ver cómo avanza.</span><button class="plain sm" id="rf">${ic('refresh')}Actualizar</button></div>`:''}
  </div>
+ ${a.prueba==='pendiente'?`<div class="card hl" style="--i:1;margin-top:20px" id="pbCard"><h3 style="margin:0 0 4px;display:flex;gap:8px;align-items:center">${ic('pen',20)}Tu prueba</h3><p class="small mut">Son 5 preguntas cortas. Se hace una sola vez, así que tómate tu tiempo antes de enviarla.</p><div id="pbBox"><button id="pbGo">${ic('arrow')}Empezar la prueba</button></div></div>`:a.prueba==='hecha'?`<div class="msg cy" style="--i:1;margin-top:20px"><small>${ic('check',12)} Prueba enviada</small>Ya hiciste tu prueba. El equipo la está revisando.</div>`:''}
  ${!a.autorizado?`<div class="card" style="--i:1;margin-top:20px;border-color:rgba(246,183,92,.35)" id="autCard"><h3 style="margin:0 0 4px"><span class="late">Falta que aceptes los términos</span></h3><p class="small mut">Tu postulación entró antes de que pidiéramos aceptar los Términos y condiciones. Acéptalos para que la fundación pueda seguir con tu solicitud.</p><div id="avisoMi"></div>${edadHTML()}<p id="auterr" class="err" hidden></p><div style="margin-top:14px"><button id="autsend">${ic('check')}Guardar mi aceptación</button></div></div>`:''}
  ${Object.keys(a.docs||{}).length?`<div class="card" style="--i:1;margin-top:20px"><h3 style="display:flex;gap:8px;align-items:center">${ic('doc',20)}Tus documentos</h3><p class="small mut">Si enviaste algo por error, quítalo con la X y vuelve a subirlo.</p><div class="docs">${Object.entries(a.docs).map(([k,v])=>`<div class="ok">${ic('check')}<span class="sp"><b>${esc(k)}</b><br><span class="mut tiny">${esc(v)}</span></span><button class="plain sm" data-del="${esc(k)}" aria-label="Quitar ${esc(k)}" title="Quitar">${ic('x')}</button></div>`).join('')}</div></div>`:''}
  ${faltan(a).length&&a.autorizado?`<div class="card" style="--i:1;margin-top:20px;border-color:rgba(246,183,92,.35)"><h3 style="display:flex;gap:8px;align-items:center"><span class="late">${ic('doc',20)}</span>Te faltan documentos</h3><p class="small mut">Súbelos aquí para completar tu postulación. Sube un PDF o una foto de hasta 3 MB. Solo el equipo de la fundación puede verlos.</p>${faltan(a).map((n,i)=>`<label for="fd${i}">${esc(n)}</label><input id="fd${i}" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" data-doc="${esc(n)}">`).join('')}<p id="fderr" class="err" hidden></p><div style="margin-top:14px"><button id="fdsend">${ic('send')}Enviar documentos</button></div></div>`:''}
@@ -559,11 +586,91 @@ async function miEstado(){
   </div>`:''}
  </div>`);
  if($('rf'))$('rf').onclick=render;
+ if($('pbGo'))$('pbGo').onclick=async()=>{const b=$('pbGo');b.disabled=true;b.innerHTML='<span class="spin"></span>Abriendo…';try{const r=await api('/api/public/prueba',{method:'POST',body:JSON.stringify(mine)});if(r.hecha)return render();quiz($('pbBox'),r.preguntas,async resp=>{await api('/api/public/prueba',{method:'POST',body:JSON.stringify({...mine,respuestas:resp})});burst();toast('Prueba enviada. ¡Gracias!');render()},'Enviar mi prueba')}catch(e){toast(e.message);b.disabled=false;b.innerHTML=ic('arrow')+'Empezar la prueba'}};
  if($('autCard')){const card=$('autCard');bindEdad(card);{const x=$('avisoMi');if(x)x.innerHTML=avisoHTML()}
   $('autsend').onclick=async()=>{const er=$('auterr');er.hidden=true;const cs=leerConsent(card);if(cs.error){er.hidden=false;er.textContent=cs.error;if(cs.foco)cs.foco.focus();return}const b=$('autsend');b.disabled=true;b.innerHTML='<span class="spin"></span>Guardando…';try{await api('/api/public/consent',{method:'POST',body:JSON.stringify({...mine,consent:cs.consent})});toast('Aceptación guardada');render()}catch(e){er.hidden=false;er.textContent=e.message;b.disabled=false;b.innerHTML=ic('check')+'Guardar mi aceptación'}}}
  V.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{b.disabled=true;b.innerHTML='<span class="spin"></span>';try{await api('/api/public/docs',{method:'POST',body:JSON.stringify({...mine,borrar:b.dataset.del})});toast('Documento quitado. Ya puedes subirlo de nuevo.');render()}catch(e){toast(e.message);b.disabled=false;b.innerHTML=ic('x')}});
  if($('fdsend'))$('fdsend').onclick=async()=>{let docs;try{docs=await collectDocs(V)}catch(x){const e=$('fderr');e.hidden=false;e.textContent=x.message;return}if(!Object.keys(docs).length){const e=$('fderr');e.hidden=false;e.textContent='Elige al menos un archivo.';return}const b=$('fdsend');b.disabled=true;b.innerHTML='<span class="spin"></span>Enviando…';try{await api('/api/public/docs',{method:'POST',body:JSON.stringify({...mine,docs})});burst();toast('Documentos enviados');render()}catch(e){toast(e.message);b.disabled=false;b.innerHTML=ic('send')+'Enviar documentos'}};
  if($('pedir'))$('pedir').onclick=async()=>{const b=$('pedir');b.disabled=true;b.innerHTML='<span class="spin"></span>Enviando…';try{await api('/api/public/letter',{method:'POST',body:JSON.stringify({...mine,para:$('para').value})});toast('Solicitud enviada al equipo');render()}catch(e){toast(e.message);b.disabled=false;b.innerHTML=ic('doc')+'Pedir carta'}};
+}
+
+function quiz(box,qs,onSend,label){
+ const k='q'+Math.random().toString(36).slice(2,7),lb=label||'Enviar respuestas';
+ box.innerHTML=qs.map((q,i)=>`<div class="q" role="group" aria-label="Pregunta ${i+1}"><p>${i+1}. ${esc(q.q)}</p>${q.ops.map((o,j)=>`<label class="chk"><input type="radio" name="${k}${i}" value="${j}"> <span>${esc(o)}</span></label>`).join('')}</div>`).join('')+`<p class="err" id="${k}e" hidden></p><div style="margin-top:16px"><button id="${k}b" style="width:100%">${ic('send')}${lb}</button></div>`;
+ const b=box.querySelector('#'+k+'b'),er=box.querySelector('#'+k+'e');
+ b.onclick=async()=>{const resp=qs.map((_,i)=>{const x=box.querySelector(`input[name="${k}${i}"]:checked`);return x?+x.value:null});const f=resp.indexOf(null);
+  if(f>=0){er.hidden=false;er.textContent=`Te falta contestar la pregunta ${f+1}.`;const el=box.querySelectorAll('.q')[f];if(el.scrollIntoView)el.scrollIntoView({block:'center',behavior:RM?'auto':'smooth'});return}
+  er.hidden=true;b.disabled=true;b.innerHTML='<span class="spin"></span>Enviando…';
+  try{await onSend(resp)}catch(e){b.disabled=false;b.innerHTML=ic('send')+lb;er.hidden=false;er.textContent=e.message}};
+}
+
+/* ---------- jornadas (estudiante) ---------- */
+async function jornadaPub(){
+ const j=LS.get('itl-jor');
+ if(j){loading();let r;
+  try{r=await api('/api/public/jornada/ver',{method:'POST',body:JSON.stringify(j)})}
+  catch(e){if(e.status===404){LS.del('itl-jor');return jornadaPub()}show(`<div class="card">${empty('x',esc(e.message))}<div class="row" style="justify-content:center"><button id="rt">${ic('refresh')}Intentar de nuevo</button></div></div>`);$('rt').onclick=render;return}
+  if(route()!=='jornada')return;
+  if(r.aprobado)return jorCert(r.cert,j);
+  if(r.preguntas)return jorQuiz(j,r.nombre,r.taller,r.preguntas);
+  const o=await api('/api/public/jornada/otra',{method:'POST',body:JSON.stringify(j)}).catch(e=>({error:e.message}));
+  if(o.preguntas)return jorQuiz(j,r.nombre,r.taller,o.preguntas);
+  LS.del('itl-jor');
+ }
+ const ts=(CFG&&CFG.talleres)||[];
+ show(`<div style="max-width:640px;margin:0 auto" class="st">
+ <div style="--i:0"><span class="eyebrow">${ic('spark',14)} Jornadas de la fundación</span><h2>Haz tu prueba y llévate tu certificado</h2>
+ <p class="mut">Pon tus datos, elige el taller que hiciste y contesta 5 preguntas. Si aciertas las 5, bajas tu certificado aquí mismo y te llega a tu correo. Si fallas alguna, lo intentas otra vez con preguntas nuevas.</p></div>
+ <form class="card hl" id="jf" style="--i:1" novalidate>
+  ${ts.length?'':`<div class="msg am"><small>Aviso</small>Todavía no hay talleres abiertos. Pregúntale a quien facilita la jornada.</div>`}
+  <label for="jt">Taller</label><select id="jt"><option value="">Elige el taller…</option>${ts.map(t=>`<option value="${esc(t.id)}">${esc(t.nombre)}</option>`).join('')}</select>
+  <label for="jn">Nombre y apellidos</label><input id="jn" maxlength="80" autocomplete="name" placeholder="Así saldrá en tu certificado">
+  <p class="tiny mut" id="jnv" style="margin:6px 0 0" hidden></p>
+  <label for="jc">Correo</label><input id="jc" type="email" maxlength="100" autocomplete="email" inputmode="email">
+  <label for="jtel">Teléfono <span class="mut small">(opcional)</span></label><input id="jtel" type="tel" maxlength="30" autocomplete="tel">
+  <label for="jce">Centro educativo</label><input id="jce" maxlength="120">
+  <label for="jd">Distrito educativo <span class="mut small">(opcional)</span></label><input id="jd" maxlength="20" placeholder="Ej.: 10-06">
+  <div style="margin-top:18px">${avisoHTML()}</div>${edadHTML()}
+  <p id="jerr" class="err" hidden></p>
+  <div style="margin-top:16px"><button id="jb" style="width:100%">${ic('arrow')}Empezar las preguntas</button></div>
+ </form>
+ <p class="tiny mut" style="--i:2;text-align:center;margin-top:14px">Los talleres y las preguntas de esta demo son de ejemplo. Los reales los pone la fundación.</p></div>`);
+ const f=$('jf');bindEdad(f);
+ $('jn').onblur=()=>{const v=$('jn').value;if(!v.trim())return;const b=nombreBonito(v);$('jn').value=b;const p=$('jnv');p.hidden=false;p.textContent='En tu certificado saldrá: '+b};
+ f.onsubmit=async e=>{e.preventDefault();const er=$('jerr');er.hidden=true;const fail=(t,id)=>{er.hidden=false;er.textContent=t;if(id)$(id).focus()};
+  const v={taller:$('jt').value,nombre:nombreBonito($('jn').value),correo:$('jc').value.trim().toLowerCase(),tel:$('jtel').value.trim(),centro:$('jce').value.trim(),distrito:$('jd').value.trim()};
+  if(!v.taller)return fail('Elige el taller que hiciste.','jt');
+  if(v.nombre.split(' ').length<2)return fail('Escribe tu nombre y tu apellido.','jn');
+  if(!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(v.correo))return fail('Revisa tu correo: ahí te llega el certificado.','jc');
+  if(!v.centro)return fail('Escribe tu centro educativo.','jce');
+  const cs=leerConsent(f);if(cs.error){fail(cs.error.replace('Para enviar,','Para empezar,'));if(cs.foco)cs.foco.focus();return}
+  const b=$('jb');b.disabled=true;b.innerHTML='<span class="spin"></span>Preparando tus preguntas…';
+  try{const r=await api('/api/public/jornada/inicio',{method:'POST',body:JSON.stringify({...v,consent:cs.consent})});const jj={id:r.id,token:r.token};LS.set('itl-jor',jj);jorQuiz(jj,r.nombre,r.taller,r.preguntas)}
+  catch(x){b.disabled=false;b.innerHTML=ic('arrow')+'Empezar las preguntas';fail(x.message)}};
+}
+function jorQuiz(j,nombre,taller,qs){
+ show(`<div style="max-width:640px;margin:0 auto"><div class="card hl"><span class="eyebrow">${ic('spark',14)} ${esc(taller)}</span><h2 style="margin:6px 0 2px">Hola, ${esc(first(nombre))}</h2><p class="small mut">Contesta las 5. Para ganar el certificado tienes que acertarlas todas.</p><div id="jq"></div></div>
+ <p class="tiny mut" style="text-align:center;margin-top:14px">¿No eres ${esc(first(nombre))}? <a href="#jornada" id="jx">Empezar con otra persona</a></p></div>`);
+ quiz($('jq'),qs,async resp=>{const r=await api('/api/public/jornada/responder',{method:'POST',body:JSON.stringify({...j,respuestas:resp})});if(r.aprobado){burst();return jorCert(r.cert,j,true)}jorFallo(j,nombre,taller,r)},'Ver mi resultado');
+ $('jx').onclick=e=>{e.preventDefault();LS.del('itl-jor');render()};
+ try{scrollTo({top:0,behavior:RM?'auto':'smooth'})}catch(e){}
+}
+function jorFallo(j,nombre,taller,r){
+ show(`<div style="max-width:560px;margin:0 auto"><div class="card hl" style="text-align:center"><div class="lockico" style="color:var(--amb);border-color:rgba(246,183,92,.4);background:linear-gradient(140deg,rgba(246,183,92,.25),rgba(246,183,92,.05))">${ic('refresh')}</div>
+ <h2>Acertaste ${r.puntos} de ${r.total}</h2><p>${r.malas.length>1?'Fallaste las preguntas '+r.malas.slice(0,-1).join(', ')+' y '+r.malas[r.malas.length-1]:'Fallaste la pregunta '+r.malas[0]}. No pasa nada: ahora te tocan 5 preguntas nuevas.</p>
+ ${r.quedan>0?`<p class="small mut">Te quedan ${r.quedan} intento${r.quedan>1?'s':''}.</p><div style="margin-top:14px"><button id="jo" style="width:100%">${ic('refresh')}Intentar con otras preguntas</button></div>`:'<p class="small mut">Ya usaste todos los intentos. Pídele ayuda a quien facilita la jornada.</p>'}</div></div>`);
+ if($('jo'))$('jo').onclick=async()=>{const b=$('jo');b.disabled=true;b.innerHTML='<span class="spin"></span>Buscando preguntas nuevas…';try{const o=await api('/api/public/jornada/otra',{method:'POST',body:JSON.stringify(j)});jorQuiz(j,nombre,taller,o.preguntas)}catch(e){toast(e.message);b.disabled=false;b.innerHTML=ic('refresh')+'Intentar con otras preguntas'}};
+}
+function jorCert(c,j,nuevo){
+ const u='/api/public/certificado?c='+encodeURIComponent(j.id+'.'+j.token);
+ show(`<div style="max-width:620px;margin:0 auto" class="st"><div class="card hl" style="--i:0;text-align:center">
+ <h2 style="margin-top:4px">${nuevo?'¡Lo lograste, '+esc(first(c.nombre))+'!':'Tu certificado'}</h2><p class="mut" style="margin:0">Aprobaste «${esc(c.taller)}».${nuevo?' También te lo mandamos a tu correo.':''}</p>
+ <div class="certmini" aria-hidden="true"><small>CERTIFICADO DE APROBACIÓN</small><b>${esc(c.nombre)}</b><span>«${esc(c.taller)}»</span></div>
+ <div class="row" style="justify-content:center;margin-top:16px"><a class="btn" id="jdl" href="${u}&bajar=1" download>${ic('down')}Bajar mi certificado</a><a class="btn plain" href="${u}" target="_blank" rel="noopener">${ic('doc')}Verlo</a></div>
+ <p class="tiny mut" style="margin-top:12px">Folio ${esc(c.folio||'')}. Si alguien quiere comprobarlo, la fundación lo tiene registrado con ese número.</p></div>
+ <p class="tiny mut" style="--i:1;text-align:center;margin-top:14px"><a href="#jornada" id="jx">Hacer otra jornada o empezar con otra persona</a></p></div>`);
+ $('jx').onclick=e=>{e.preventDefault();LS.del('itl-jor');render()};
+ try{scrollTo({top:0,behavior:RM?'auto':'smooth'})}catch(e){}
 }
 
 /* ---------- archivos ---------- */
@@ -599,15 +706,16 @@ function login(msg){
 function compromiso(eq){
  show(`<div class="card hl" style="max-width:520px;margin:20px auto 0"><div class="lockico">${ic('shield')}</div><h2>Antes de entrar</h2><p class="small mut">El panel tiene datos de postulantes, muchos menores de edad. Esto se pide una vez en cada teléfono o computadora.</p>
  <div class="msg cy" style="margin-top:12px"><small>Compromiso del equipo</small>${esc(eq.texto)}</div>
- <label for="eqn">Tu nombre</label><input id="eqn" maxlength="80" autocomplete="name">
+ <label for="eqn">Tu nombre</label><input id="eqn" maxlength="80" autocomplete="name" value="${esc(LS.get('itl-yo')||'')}"><p class="tiny mut" style="margin:6px 0 0">Si otra persona usa este aparato, que escriba su propio nombre: el compromiso es de cada persona.</p>
  <label class="chk"><input type="checkbox" id="eqok"> Acepto este compromiso.</label>
  <p id="eqerr" class="err" hidden></p><div style="margin-top:14px"><button id="eqb" style="width:100%">${ic('check')}Aceptar y entrar</button></div></div>`);
  $('eqb').onclick=async()=>{const n=$('eqn').value.trim(),er=$('eqerr');er.hidden=true;if(n.length<3||!$('eqok').checked){er.hidden=false;er.textContent='Escribe tu nombre y marca que aceptas.';return}const b=$('eqb');b.disabled=true;b.innerHTML='<span class="spin"></span>Guardando…';
-  try{await api('/api/team/acepto',{method:'POST',body:JSON.stringify({nombre:n,acepta:true})});LS.set('itl-team-ok',eq.version);toast('Gracias. Ya puedes usar el panel.');render()}catch(e){if(e.status===401){team=null;LS.del('itl-team');return login('Ese código no es correcto.')}er.hidden=false;er.textContent=e.message;b.disabled=false;b.innerHTML=ic('check')+'Aceptar y entrar'}};
+  try{await api('/api/team/acepto',{method:'POST',body:JSON.stringify({nombre:n,acepta:true})});LS.set('itl-yo',n);LS.set('itl-team-ok',eq.version);S=null;toast('Gracias. Ya puedes usar el panel.');render()}catch(e){if(e.status===401){team=null;LS.del('itl-team');return login('Ese código no es correcto.')}er.hidden=false;er.textContent=e.message;b.disabled=false;b.innerHTML=ic('check')+'Aceptar y entrar'}};
 }
 const save=async(kind,obj,msg)=>{try{await put(kind,obj);if(msg)toast(msg)}catch(e){toast('No se guardó: '+e.message)}};
 async function setEstado(a,e){
- a.estado=e;a.visto=true;a.log.push({f:iso(TODAY()),tx:autoMsg(a,e)});
+ if(e==='prueba'){a.pruebaNueva=true;delete a.prueba}
+ a.estado=e;a.visto=true;a.log.push({f:iso(TODAY()),k:e,tx:autoMsg(a,e)});
  await put('apps',a);
  if(e==='admitida'&&!S.st.some(s=>s.appId===a.id)){
   const s={id:uid(),appId:a.id,nombre:a.nombre,cohorte:T('cohorte')||COHORTE,notas:CURSOS.map(c=>({curso:c,nota:null})),asistencia:0,participacion:'Sin datos aún',sync:iso(TODAY())};
@@ -619,7 +727,7 @@ const kpi=(n,t,c,suf='')=>`<div class="kpi ${c}"><b data-n="${n}" data-suf="${su
 function hoy(){
  const today=iso(TODAY());
  const nuevas=S.apps.filter(a=>!a.visto);
- const decidir=S.apps.filter(a=>a.estado==='recibida'||a.estado==='revision').sort((a,b)=>(b.creado||b.fecha).localeCompare(a.creado||a.fecha));
+ const decidir=S.apps.filter(a=>['recibida','revision','entrevista','espera'].includes(a.estado)||(a.estado==='prueba'&&a.prueba)).sort((a,b)=>(b.creado||b.fecha).localeCompare(a.creado||a.fecha));
  const incompletas=S.apps.filter(a=>faltan(a).length&&a.estado!=='noadmitida');
  const cartas=S.letters.filter(l=>l.estado==='borrador');
  const venc=S.tasks.filter(t=>!t.done&&t.vence<=today).sort((a,b)=>a.vence.localeCompare(b.vence));
@@ -657,7 +765,7 @@ function hoy(){
   <p class="small mut">El formulario pide estos documentos. Si alguien no los sube, el sistema se los pide solo.${conf?.ejemplo?' Esta lista es de ejemplo: cámbiala por la de la fundación.':''}</p>
   <div class="doclist" id="dl">${docs.map((d,i)=>`<div><span class="sp">${esc(d)}</span><button class="plain" data-rm="${i}" aria-label="Quitar ${esc(d)}">${ic('x')}</button></div>`).join('')||'<p class="mut small">No se pide ningún documento.</p>'}</div>
   <div class="row"><input id="nd" placeholder="Ej.: carta de recomendación" maxlength="60" style="flex:1"><button class="sm" id="ad">${ic('plus')}Agregar</button></div></div>
- <div class="row" style="--i:8;margin-top:26px"><button class="plain sm" id="out">${ic('out')}Salir del panel</button><button class="ghost sm" id="rst">${ic('refresh')}Reiniciar demo</button></div>
+ <p class="tiny mut" style="--i:8;margin:26px 0 8px">Entraste como ${esc(LS.get('itl-yo')||'')}. Si otra persona va a usar el panel, toca «Salir del panel».</p><div class="row" style="--i:8"><button class="plain sm" id="out">${ic('out')}Salir del panel</button><button class="ghost sm" id="rst">${ic('refresh')}Reiniciar demo</button></div>
  </div>`);
  const saveDocs=async list=>{const c={id:'docs',docs:list};S.config=[c,...(S.config||[]).filter(x=>x.id!=='docs')];CFG=null;await save('config',c,'Lista de documentos guardada');render()};
  V.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>saveDocs(docs.filter((_,i)=>i!==+b.dataset.rm)));
@@ -666,7 +774,7 @@ function hoy(){
  $('rst').onclick=()=>{sheet(`<div class="lockico" style="color:var(--amb);border-color:rgba(246,183,92,.4);background:linear-gradient(140deg,rgba(246,183,92,.25),rgba(246,183,92,.05))">${ic('refresh')}</div><h2>¿Reiniciar la demo?</h2><p>Se borra todo lo que se ha hecho en la demo, incluidas las postulaciones que enviaron los muchachos, y vuelven los datos de ejemplo. No se puede deshacer.</p><div class="row" style="margin-top:16px"><button id="rsy" style="background:linear-gradient(180deg,#f6b75c,#c9852e);color:#2a1700">${ic('refresh')}Sí, reiniciar</button><button class="plain" id="rsn">Cancelar</button></div>`);
   $('rsn').onclick=closeSheet;
   $('rsy').onclick=async()=>{const b=$('rsy');b.disabled=true;b.innerHTML='<span class="spin"></span>Reiniciando…';try{await api('/api/team/reset',{method:'POST',body:'{}'});CFG=null;await loadTeam();toast('Demo reiniciada con los datos de ejemplo')}catch(e){toast('No se reinició: '+e.message)}closeSheet()}};
- $('out').onclick=()=>{team=null;S=null;LS.del('itl-team');location.hash='inicio';toast('Saliste del panel')};
+ $('out').onclick=()=>{team=null;S=null;LS.del('itl-team');LS.del('itl-yo');location.hash='inicio';toast('Saliste del panel')};
  V.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>openApp(b.dataset.a));
  V.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>openLetter(b.dataset.l));
  V.querySelectorAll('[data-k]').forEach(b=>b.onchange=async()=>{const t=S.tasks.find(x=>x.id===b.dataset.k);t.done=true;b.closest('.task').classList.add('done');const c=S.contacts.find(x=>x.id===t.cid);await save('tasks',t,'Seguimiento completado');if(c){c.hist.push({f:iso(TODAY()),tx:'Tarea completada: '+t.tx});await save('contacts',c)}setTimeout(render,RM?0:380)});
@@ -675,24 +783,47 @@ function postulaciones(){
  const nuevas=S.apps.filter(a=>!a.visto);
  const f=ui.fil;const list=S.apps.filter(a=>f==='todas'||a.estado===f).sort((a,b)=>(b.creado||b.fecha).localeCompare(a.creado||a.fecha));
  const cnt=k=>S.apps.filter(a=>a.estado===k).length;
- show(`<div class="head"><h2 class="sp">Postulaciones</h2><button class="plain sm" id="rf">${ic('refresh')}Actualizar</button></div>
+ show(`<div class="head"><h2 class="sp">Postulaciones</h2><button class="plain sm" id="pq">${ic('pen')}Preguntas de la prueba</button><button class="plain sm" id="rf">${ic('refresh')}Actualizar</button></div>
  <p class="live"><span class="dot"></span>En vivo · se actualiza solo cada 30 segundos</p>
  ${S.guardado==='memoria'?`<div class="msg am"><small>Aviso</small>El servidor está guardando en memoria; si se reinicia, se pierden las postulaciones nuevas.</div>`:''}
  ${S.apps.some(a=>a.docsNuevos)?`<div class="msg cy"><small>${ic('doc',12)} Documentos nuevos</small>${S.apps.filter(a=>a.docsNuevos).map(a=>esc(a.nombre)).join(', ')} envió documentos que faltaban.</div>`:''}
  ${nuevas.length?`<div class="msg cy"><small>${ic('inbox',12)} Aviso al equipo</small>${nuevas.length===1?'Entró una solicitud nueva':'Entraron '+nuevas.length+' solicitudes nuevas'}: ${nuevas.map(a=>esc(a.nombre)).join(', ')}.</div>`:''}
  ${S.apps.filter(x=>!x.consent).length?`<div class="msg am"><small>${ic('shield',12)} Autorización de datos</small>${S.apps.filter(x=>!x.consent).length} postulaci${S.apps.filter(x=>!x.consent).length>1?'ones no tienen':'ón no tiene'} autorización registrada. Entraron antes de los Términos y condiciones; al abrir «Mi solicitud», la persona los ve y puede aceptarlos.</div>`:''}
- <div class="kpis">${kpi(cnt('recibida'),'Recibidas','c1')}${kpi(cnt('revision'),'En revisión','c2')}${kpi(cnt('admitida'),'Admitidas','c3')}${kpi(cnt('noadmitida'),'No admitidas','c4')}</div>
+ <div class="kpis">${kpi(cnt('recibida'),'Recibidas','c1')}${kpi(cnt('revision'),'En revisión','c2')}${kpi(cnt('prueba'),'En prueba','c2')}${kpi(cnt('entrevista'),'En entrevista','c1')}${kpi(cnt('admitida'),'Admitidas','c3')}${kpi(cnt('noadmitida'),'No admitidas','c4')}</div>
+ <div class="chips" style="margin:6px 0 0">${[['lista','Lista'],['tablero','Tablero por etapa']].map(([k,t])=>`<button data-v="${k}" class="${(ui.vista||'lista')===k?'on':''}">${t}</button>`).join('')}</div>
+ ${ui.vista==='tablero'?tablero():`
  <div class="chips">${['todas',...Object.keys(ESTADOS)].map(k=>`<button data-f="${k}" class="${f===k?'on':''}">${k==='todas'?'Todas':ESTADOS[k]}</button>`).join('')}</div>
- <div class="list st">${list.map((a,i)=>`<button class="item ${a.visto?'':'new'}" data-a="${esc(a.id)}" style="--i:${Math.min(i,10)}">${av(a.nombre)}<span class="t"><b>${esc(a.nombre)}${ej(a)}</b><span class="mut small">${esc(a.provincia)} · ${fdate(a.fecha)}${a.visto?'':' · <span class="newdot"><span class="dot"></span>nueva</span>'}</span>${a.consent?'':`<span class="chipw" style="margin-top:4px">${ic('shield',12)} Sin autorización</span>`}${faltan(a).length&&a.estado!=='noadmitida'?`<span class="chipw" style="margin-top:4px">${ic('doc',12)} Faltan ${faltan(a).length} documento${faltan(a).length>1?'s':''}</span>`:''}</span>${pill(a.estado)}</button>`).join('')||empty('inbox','No hay postulaciones en este estado.')}</div>`);
+ <div class="list st">${list.map((a,i)=>`<button class="item ${a.visto?'':'new'}" data-a="${esc(a.id)}" style="--i:${Math.min(i,10)}">${av(a.nombre)}<span class="t"><b>${esc(a.nombre)}${ej(a)}</b><span class="mut small">${esc(a.provincia)} · ${fdate(a.fecha)}${a.visto?'':' · <span class="newdot"><span class="dot"></span>nueva</span>'}</span>${a.consent?'':`<span class="chipw" style="margin-top:4px">${ic('shield',12)} Sin autorización</span>`}${faltan(a).length&&a.estado!=='noadmitida'?`<span class="chipw" style="margin-top:4px">${ic('doc',12)} Faltan ${faltan(a).length} documento${faltan(a).length>1?'s':''}</span>`:''}</span>${a.prueba?`<span class="chipw" style="margin-top:4px">${ic('pen',12)} Prueba ${a.prueba.puntos}/${a.prueba.total}</span>`:''}${pill(a.estado)}</button>`).join('')||empty('inbox','No hay postulaciones en este estado.')}</div>`}`);
  $('rf').onclick=async()=>{const b=$('rf');b.innerHTML='<span class="spin"></span>Actualizando';await refresh(true)};
  V.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{ui.fil=b.dataset.f;render()});
+ V.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{ui.vista=b.dataset.v;render()});
  V.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>openApp(b.dataset.a));
+ $('pq').onclick=editPrueba;
+}
+function tablero(){
+ const R={si:'la recomiendan',quizas:'con dudas',no:'no la recomiendan'};
+ return`<div class="board" aria-label="Postulaciones por etapa">${Object.keys(ESTADOS).map(k=>{const xs=S.apps.filter(a=>a.estado===k).sort((a,b)=>(b.creado||b.fecha).localeCompare(a.creado||a.fecha));
+  return`<div class="bcol"><h4>${pill(k)}<b>${xs.length}</b></h4>${xs.map(a=>`<button class="bcard" data-a="${esc(a.id)}"><b>${esc(a.nombre)}</b>${ej(a)}<small>${esc(a.provincia)} · ${fdate(a.fecha)}</small>${a.prueba?`<small>${ic('pen',11)} Prueba: ${a.prueba.puntos} de ${a.prueba.total}</small>`:k==='prueba'?'<small>Prueba pendiente</small>':''}${a.entrevista&&a.entrevista.reco?`<small>${ic('users',11)} Entrevista: ${R[a.entrevista.reco]||''}</small>`:''}${(a.notas||[]).length?`<small>${a.notas.length} observaci${a.notas.length>1?'ones':'ón'}</small>`:''}</button>`).join('')||'<p class="tiny mut" style="margin:4px 2px">Nadie en esta etapa.</p>'}</div>`}).join('')}</div>`}
+function editPrueba(){
+ const B=S.bancos||{};
+ sheet(`<h2>Preguntas de la prueba de admisión</h2><p class="small mut">Le llegan a cada postulante que pasas a «Prueba». ${AYUDA_BANCO}</p>${B.ejemplo?'<div class="msg am"><small>Aviso</small>Estas preguntas son de ejemplo. Cámbialas por las de la fundación.</div>':''}
+ <textarea id="pbt" rows="16" style="min-height:380px;font-size:14px;line-height:1.5">${esc(B.prueba||'')}</textarea>
+ <p id="pberr" class="err" hidden></p><div class="row" style="margin-top:14px"><button id="pbs" style="flex:1">${ic('check')}Guardar preguntas</button></div>`);
+ $('pbs').onclick=async()=>{const b=$('pbs');b.disabled=true;b.innerHTML='<span class="spin"></span>Guardando…';
+  try{await put('config',{id:'bancos',prueba:$('pbt').value,talleres:(B.talleres||[]).map(({n,...t})=>t),quien:LS.get('itl-yo')||''});await loadTeam();toast('Preguntas guardadas. Las próximas pruebas ya salen con ellas.');closeSheet()}
+  catch(e){const er=$('pberr');er.hidden=false;er.textContent=e.message;b.disabled=false;b.innerHTML=ic('check')+'Guardar preguntas'}};
 }
 function openApp(id,stay){
  const a=S.apps.find(x=>x.id===id);if(!a)return;
  if(!a.visto){a.visto=true;save('apps',a)}
  if(a.docsNuevos){a.docsNuevos=false;save('apps',a)}
- const next={recibida:[['revision','Pasar a revisión','track']],revision:[['admitida','Admitir','check'],['noadmitida','No admitir','x']],admitida:[],noadmitida:[['revision','Volver a revisión','refresh']]}[a.estado];
+ const next={recibida:[['revision','Pasar a revisión','track']],
+  revision:[['prueba','Mandarle la prueba','pen'],['entrevista','Pasar a entrevista','users'],['admitida','Admitir','check'],['noadmitida','No admitir','x']],
+  prueba:[['entrevista','Pasar a entrevista','users'],['noadmitida','No admitir','x']],
+  entrevista:[['admitida','Admitir','check'],['espera','Lista de espera','cal'],['noadmitida','No admitir','x']],
+  espera:[['admitida','Admitir','check'],['noadmitida','No admitir','x']],
+  admitida:[],noadmitida:[['revision','Volver a revisión','refresh']]}[a.estado]||[];
+ const RECO=[['si','Sí'],['quizas','Con dudas'],['no','No']];
  sheet(`<div class="row" style="margin-bottom:6px">${av(a.nombre)}<div class="sp"><h2 style="margin:0">${esc(a.nombre)}${ej(a)}</h2><p class="mut small" style="margin:0">Postuló el ${fdate(a.fecha)}</p></div></div>
  <p style="margin-top:12px">${pill(a.estado)}</p>
  <div class="info">${[['mail',a.correo],['phone',a.tel],['pin',a.provincia],['brief',a.ocupacion],...(a.modalidad?[['grad','Modalidad '+a.modalidad]]:[])].map(([i,v])=>`<div>${ic(i)}<span>${esc(v)}</span></div>`).join('')}</div>
@@ -702,10 +833,23 @@ function openApp(id,stay){
  <h3>Documentos</h3><div class="docs">${Object.entries(docsOf(a)).map(([k,v])=>`<div class="ok" style="flex-wrap:wrap">${ic('check')}<span class="sp"><b>${esc(k)}</b><br><span class="mut tiny">${esc(v)}</span></span>${a.files&&a.files[k]?`<button class="plain sm" data-file="${esc(a.files[k].id)}">Ver</button><div class="fbox" style="flex-basis:100%"></div>`:'<span class="tiny mut">sin archivo</span>'}</div>`).join('')}${faltan(a).map(k=>`<div class="no">${ic('x')}<span><b>${esc(k)}</b><br><span class="tiny late">Falta · se le pidió automáticamente</span></span></div>`).join('')}${!Object.keys(docsOf(a)).length&&!faltan(a).length?'<p class="mut small">No subió documentos.</p>':''}</div>
  ${waLink(a.tel,'x')?`<a class="btn wa" style="width:100%;margin-top:6px" href="${esc(waLink(a.tel,waMsg(a)))}" target="_blank" rel="noopener" id="wab">${ic('wa')}${faltan(a).length?'Pedir documentos por WhatsApp':'Escribirle por WhatsApp'}</a><p class="tiny mut" style="margin-top:6px">Se abre tu WhatsApp con el mensaje ya escrito; tú solo lo envías.</p>`:''}
  ${a.estado==='admitida'?`<div class="msg cy"><small>Moodle <span class="sim">simulado</span></small>Matriculado(a) en Moodle automáticamente al ser admitido(a).</div>`:''}
- ${next.length?`<div class="row" style="margin:18px 0">${next.map(([e,t,i])=>`<button data-e="${e}" class="${e==='noadmitida'?'ghost':e==='admitida'?'cy':''}" style="flex:1">${ic(i)}${t}</button>`).join('')}</div>`:''}
+ ${a.estado==='prueba'||a.prueba?`<h3>Prueba de admisión</h3>${a.prueba?`<div class="msg ${a.prueba.puntos>=Math.ceil(a.prueba.total*.8)?'cy':'am'}"><small>${ic('pen',12)} La hizo el ${esc(hora(a.prueba.f))}</small>Acertó <b>${a.prueba.puntos} de ${a.prueba.total}</b>.</div><details style="margin:6px 0 4px"><summary class="small" style="cursor:pointer">Ver sus respuestas</summary>${(a.prueba.detalle||[]).map((d,i)=>`<p class="small" style="margin:10px 0"><b>${i+1}. ${esc(d.q)}</b><br><span style="color:var(${d.bien?'--cy':'--amb'})">${ic(d.bien?'check':'x',12)}</span> ${esc(d.elegida||'Sin contestar')}${d.bien?'':` <span class="mut">· la correcta: ${esc(d.correcta)}</span>`}</p>`).join('')}</details>`:`<p class="small mut">Todavía no la hace. El enlace le llegó en su «Mi solicitud» y por correo.</p><button class="plain sm" id="pbRe">${ic('send')}Mandarle el enlace otra vez</button>`}`:''}
+ <h3 style="margin-top:18px">Observaciones del equipo</h3><p class="small mut" style="margin-top:0">Solo las ve el equipo. Cada una queda con la etapa, quién la escribió y el día.</p>
+ ${(a.notas||[]).slice().reverse().map(n=>`<div class="msg"><small>${esc(ESTADOS[n.etapa]||n.etapa||'')} · ${esc(n.quien||'Sin nombre')} · ${fdate(n.f)}</small>${esc(n.tx)}</div>`).join('')}
+ ${a.estado==='entrevista'?`<div class="row" style="gap:10px;margin-top:6px"><div class="sp" style="min-width:140px"><label for="enf">Día de la entrevista</label><input id="enf" type="date" value="${esc(a.entrevista&&a.entrevista.fecha||'')}"></div><div class="sp" style="min-width:140px"><label for="enr">¿La recomiendas?</label><select id="enr"><option value="">Elige…</option>${RECO.map(([v,t])=>`<option value="${v}"${a.entrevista&&a.entrevista.reco===v?' selected':''}>${t}</option>`).join('')}</select></div></div>`:''}
+ <label for="obs" class="${a.estado==='entrevista'?'':'sr'}">${a.estado==='entrevista'?'Notas de la entrevista':'Observación'}</label><textarea id="obs" rows="3" maxlength="1500" placeholder="${a.estado==='entrevista'?'Cómo le fue, qué te llamó la atención, dudas…':'Escribe una observación sobre esta etapa…'}"></textarea>
+ <div class="row" style="margin-top:8px"><button class="plain sm" id="obsb">${ic('plus')}Guardar ${a.estado==='entrevista'?'la entrevista':'la observación'}</button></div>
+ ${next.length?`<div class="row" style="margin:18px 0;flex-wrap:wrap">${next.map(([e,t,i])=>`<button data-e="${e}" class="${e==='noadmitida'?'ghost':e==='admitida'?'cy':''}" style="flex:1 1 140px">${ic(i)}${t}</button>`).join('')}</div>`:''}
  <h3 style="margin-top:18px">Mensajes que recibió la persona</h3><p class="mut small">Los ve en su pantalla de «Mi solicitud», y cada uno sale también por correo (mira la pestaña «Correos»).</p>
  ${a.log.slice().reverse().map(m=>`<div class="msg"><small>${fdate(m.f)}</small>${esc(m.tx)}</div>`).join('')}`,stay);
  $('sheetIn').querySelectorAll('[data-file]').forEach(b=>b.onclick=()=>openFile(b.dataset.file,b.nextElementSibling));
+ if($('pbRe'))$('pbRe').onclick=async()=>{const b=$('pbRe');b.disabled=true;b.innerHTML='<span class="spin"></span>Mandando…';a.log.push({f:iso(TODAY()),k:'prueba',tx:plant('m_prueba',a)});try{await put('apps',a);toast('Le mandamos el enlace otra vez');await loadTeam();openApp(a.id,true)}catch(e){toast('No se mandó: '+e.message);b.disabled=false}};
+ $('obsb').onclick=async()=>{const tx=frase($('obs').value),enf=$('enf'),enr=$('enr');
+  const ent=enf?{quien:LS.get('itl-yo')||'',fecha:enf.value,reco:enr.value}:null;
+  if(!tx&&!(ent&&(ent.fecha||ent.reco))){$('obs').focus();toast('Escribe algo antes de guardar.');return}
+  if(tx){a.notas=[...(a.notas||[]),{etapa:a.estado,quien:LS.get('itl-yo')||'',f:iso(TODAY()),tx}].slice(-60)}
+  if(ent)a.entrevista=ent;
+  await save('apps',a,ent?'Entrevista guardada':'Observación guardada');openApp(a.id,true)};
  $('anc').onchange=async()=>{a.noCorreo=$('anc').checked;await save('apps',a,a.noCorreo?'No se le enviarán correos':'Volverá a recibir correos')};
  $('sheetIn').querySelectorAll('[data-e]').forEach(b=>b.onclick=async()=>{b.disabled=true;b.innerHTML='<span class="spin"></span>Guardando…';const e=b.dataset.e;try{await setEstado(a,e);if(e==='admitida')burst();toast(e==='admitida'?'Admitido(a) y matriculado(a) en Moodle (simulado)':'Estado actualizado y mensaje enviado')}catch(x){toast('No se guardó: '+x.message)}openApp(a.id,true)});
 }
@@ -883,7 +1027,11 @@ const AJ=[
  ['Mensajes al postulante','mail','Salen en «Mi solicitud» y por correo. {nombre} se cambia por su primer nombre.',[
   ['m_recibida','Al recibir la postulación','',3],['m_faltan','Cuando falta un documento','{faltan} se cambia por lo que falta.',3],
   ['m_docsok','Cuando completa los documentos','',2],['m_revision','Al pasarla a revisión','',2],
+  ['m_prueba','Al mandarle la prueba','{enlace} se cambia por el enlace a su prueba. No lo quites.',3],['m_pruebaok','Cuando termina la prueba','',2],
+  ['m_entrevista','Al pasarle a entrevista','',2],['m_espera','Si queda en lista de espera','',2],
   ['m_admitida','Al admitirle','',3],['m_noadmitida','Si no le admiten','',3]]],
+ ['Jornadas','spark','El mensaje que le llega a quien aprueba un taller.',[
+  ['m_jornada','Mensaje con el certificado','{nombre} es su primer nombre, {taller} el taller y {enlace} el enlace a su certificado. No quites {enlace}.',3]]],
  ['Cartas de recomendación','pen','Así sale cada carta nueva. Las que ya existen no cambian.',[
   ['c_ciudad','Ciudad de la fecha',''],['c_firma','Quién firma, si casi siempre es la misma persona','Ej.: Ginny Pérez, Directora. Vacío: se escribe en cada carta.'],['c_org','Nombre debajo de la firma','']]],
  ['La fundación','shield','',[
@@ -927,14 +1075,58 @@ function ajustes(){
   LS.set('itl-quien',q);const b=$('ajs');b.disabled=true;b.innerHTML='<span class="spin"></span>Guardando…';
   try{await put('config',{id:'textos',vals,quien:q,nota:nota??$('ajn').value.trim()});ui.aj=null;CFG=null;await cfg();await loadTeam();toast(msg);burst()}catch(e){toast('No se guardó: '+e.message)}render()};
  const llenos=o=>{const r={};for(const k of AJK)if(o[k]!=null)r[k]=o[k];return r};
- $('ajs').onclick=()=>{const o=leer();for(const k of ['m_recibida','m_faltan','m_docsok','m_revision','m_admitida','m_noadmitida','titulo','cohorte'])if(!String(o[k]||'').trim()){$('ajerr').hidden=false;$('ajerr').textContent='Ese texto no puede quedar vacío. Si quieres el original, toca «Volver al texto original».';V.querySelector(`[data-aj="${k}"]`).focus();return}
+ $('ajs').onclick=()=>{const o=leer();for(const k of ['m_recibida','m_faltan','m_docsok','m_revision','m_prueba','m_pruebaok','m_entrevista','m_espera','m_admitida','m_noadmitida','m_jornada','titulo','cohorte'])if(!String(o[k]||'').trim()){$('ajerr').hidden=false;$('ajerr').textContent='Ese texto no puede quedar vacío. Si quieres el original, toca «Volver al texto original».';V.querySelector(`[data-aj="${k}"]`).focus();return}
+  for(const k of ['m_prueba','m_jornada'])if(!/\{enlace\}/.test(o[k])){$('ajerr').hidden=false;$('ajerr').textContent='Ese mensaje necesita {enlace}: es por donde la persona entra.';V.querySelector(`[data-aj="${k}"]`).focus();return}
   if(!/\{faltan\}/.test(o.m_faltan)){$('ajerr').hidden=false;$('ajerr').textContent='El mensaje de documento faltante necesita {faltan}, para decir cuál falta.';V.querySelector('[data-aj="m_faltan"]').focus();return}
   guardar(llenos(o),'Cambios guardados. Ya los ven los postulantes.')};
  if($('ajundo'))$('ajundo').onclick=()=>guardar(hist[0].antes||{},'Listo: volvió a como estaba antes del último cambio.','Deshizo el último cambio');
  V.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{const h=hist[+b.dataset.back];guardar(h.antes||{},'Listo: volvió a como estaba antes de ese cambio.','Volvió a como estaba antes del cambio de '+(h.quien||'sin nombre'))});
  if($('ajreset'))$('ajreset').onclick=()=>{if(!confirm('¿Volver todos los textos a como venían? Queda en el historial y se puede deshacer.'))return;guardar({},'Listo: todo volvió a como venía.','Volvió todo a como venía')};
 }
-function plantAj(k,val){return String(val).replace(/\{nombre\}/g,'Ana').replace(/\{faltan\}/g,'Certificado de estudios')}
+function jornadasEq(){
+ const J=S.jornadas||[],B=S.bancos||{talleres:[]};const ft=ui.jt||'todos',q=(ui.jq||'').toLowerCase();
+ const list=J.filter(r=>(ft==='todos'||r.taller===ft)&&(!q||(r.nombre+' '+(r.centro||'')+' '+(r.correo||'')).toLowerCase().includes(q))).sort((a,b)=>String(b.creado).localeCompare(String(a.creado)));
+ const ap=J.filter(r=>r.aprobado),pri=ap.filter(r=>(r.intentos||[]).length===1).length;const link=location.origin+'/#jornada';
+ show(`<div class="head"><h2 class="sp">Jornadas</h2><button class="plain sm" id="jed">${ic('pen')}Talleres y preguntas</button></div>
+ <p class="mut small">Cada estudiante entra desde su teléfono, elige el taller y contesta 5 preguntas. Si las acierta, baja su certificado y le llega por correo. Si falla, intenta con preguntas nuevas.${B.ejemplo?' <b>Los talleres y las preguntas son de ejemplo.</b>':''}</p>
+ <div class="kpis">${kpi(J.length,'Participantes','c1')}${kpi(ap.length,'Aprobaron','c3')}${kpi(J.length-ap.length,'Todavía no','c2')}${kpi(ap.length?Math.round(pri/ap.length*100):0,'Al primer intento','c4','%')}</div>
+ <div class="card hl"><h3 style="margin-bottom:4px">Enlace para las jornadas</h3><p class="small mut">Compártelo en el grupo o escríbelo en la pizarra. Abre en cualquier teléfono.</p><div class="linkbox">${ic('send',16)}<span>${esc(link)}</span></div>
+ <div class="row"><button class="sm" id="jcl">${ic('copy')}Copiar enlace</button><a class="btn wa sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('Haz la prueba de tu taller y baja tu certificado aquí: '+link)}">${ic('wa')}Mandar por WhatsApp</a></div></div>
+ <div class="card" style="margin-top:16px"><h3>Por taller</h3><div class="scroll"><table class="stack"><thead><tr><th>Taller</th><th>Participantes</th><th>Aprobaron</th><th>Preguntas</th><th>Estado</th></tr></thead><tbody>${B.talleres.map(t=>{const x=J.filter(r=>r.taller===t.id);return`<tr><td data-l="Taller"><b>${esc(t.nombre)}</b></td><td data-l="Participantes">${x.length}</td><td data-l="Aprobaron">${x.filter(r=>r.aprobado).length}</td><td data-l="Preguntas">${t.n}</td><td data-l="Estado">${t.activo?'<span class="pill s-admitida">Abierto</span>':'<span class="pill s-noadmitida">Cerrado</span>'}</td></tr>`}).join('')}</tbody></table></div></div>
+ <h3 style="margin-top:22px">Participantes</h3>
+ <div class="row" style="gap:10px"><input id="jqs" placeholder="Buscar por nombre, centro o correo" value="${esc(ui.jq||'')}" style="flex:1;min-width:200px"><select id="jft" style="width:auto;min-width:180px">${[['todos','Todos los talleres'],...B.talleres.map(t=>[t.id,t.nombre])].map(([v,t])=>`<option value="${esc(v)}"${ft===v?' selected':''}>${esc(t)}</option>`).join('')}</select><button class="plain sm" id="jcsv">${ic('down')}Descargar lista</button></div>
+ <div class="list st" style="margin-top:12px">${list.slice(0,200).map((r,i)=>{const it=r.intentos||[];return`<div class="item" style="--i:${Math.min(i,10)};cursor:default">${av(r.nombre)}<span class="t"><b>${esc(r.nombre)}${ej(r)}</b><span class="mut small">${esc(r.tallerNombre)} · ${esc(r.centro||'')}${r.distrito?' · Distrito '+esc(r.distrito):''}</span><span class="mut tiny">${it.length} intento${it.length===1?'':'s'}${it.length?' · último: '+it[it.length-1].puntos+' de '+it[it.length-1].total:''}${r.menor?' · menor de edad':''}</span></span>${r.aprobado?`<button class="plain sm" data-cert="${esc(r.id)}">${ic('doc')}Certificado</button>`:'<span class="pill s-revision">Sin aprobar</span>'}</div>`}).join('')||empty('users','Todavía no hay participantes.')}</div>
+ ${list.length>200?`<p class="small mut">Se ven 200 de ${list.length}. La lista que descargas las tiene todas.</p>`:''}`);
+ $('jcl').onclick=()=>copy(link);$('jed').onclick=editTalleres;
+ $('jqs').onchange=()=>{ui.jq=$('jqs').value.trim();render()};$('jft').onchange=()=>{ui.jt=$('jft').value;render()};
+ $('jcsv').onclick=()=>listaCSV(list);
+ V.querySelectorAll('[data-cert]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{const r=await fetch('/api/team/certificado?id='+encodeURIComponent(b.dataset.cert),{headers:{'x-team':team}});if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||'No se pudo abrir.');const bl=await r.blob();const x=document.createElement('a');x.href=URL.createObjectURL(bl);x.download='certificado.pdf';document.body.appendChild(x);x.click();x.remove()}catch(e){toast(e.message)}b.disabled=false});
+}
+function listaCSV(list){
+ const CAMPOS=[['nombre','Nombre',1],['correo','Correo',1],['tel','Teléfono',1],['centro','Centro educativo',0],['distrito','Distrito',0],['tallerNombre','Taller',1],['aprobado','Aprobó',1],['intentos','Intentos',0],['folio','Folio',0],['fAprobado','Fecha en que aprobó',0]];
+ sheet(`<h2>Descargar la lista</h2><p class="small mut">Elige qué datos quieres. Sale un archivo que abre en Excel o en Google Sheets, con las ${list.length} personas que tienes filtradas.</p>
+ ${CAMPOS.map(([k,t,d])=>`<label class="chk"><input type="checkbox" data-cf="${k}"${d?' checked':''}> ${t}</label>`).join('')}
+ <div class="row" style="margin-top:16px"><button id="cvb" style="flex:1">${ic('down')}Descargar</button></div>`);
+ $('cvb').onclick=()=>{const ks=[...document.querySelectorAll('[data-cf]:checked')].map(i=>i.dataset.cf);if(!ks.length){toast('Elige al menos un dato');return}
+  const val=(r,k)=>k==='aprobado'?(r.aprobado?'Sí':'No'):k==='intentos'?(r.intentos||[]).length:(r[k]??'');
+  const cel=v=>{v=String(v);if(/^[=+\-@]/.test(v))v="'"+v;return /[",\n;]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  const csv='\ufeff'+[ks.map(k=>CAMPOS.find(c=>c[0]===k)[1]),...list.map(r=>ks.map(k=>val(r,k)))].map(f=>f.map(cel).join(',')).join('\r\n');
+  const x=document.createElement('a');x.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));x.download='jornadas-participantes.csv';document.body.appendChild(x);x.click();x.remove();toast('Lista descargada');closeSheet()};
+}
+function editTalleres(){
+ const B=S.bancos||{talleres:[]};let ts=(B.talleres||[]).map(({n,...t})=>({...t}));
+ const leer=()=>{ts=ts.map((t,i)=>({...t,nombre:$('tn'+i).value,activo:$('ta'+i).checked,preguntas:$('tp'+i).value}))};
+ const draw=()=>{sheet(`<h2>Talleres y preguntas</h2><p class="small mut">${AYUDA_BANCO} Un taller cerrado no sale en la lista de los estudiantes.</p>${B.ejemplo?'<div class="msg am"><small>Aviso</small>Estos talleres y preguntas son de ejemplo. Cámbialos por los de la fundación.</div>':''}
+  ${ts.map((t,i)=>`<div class="card" style="padding:14px 16px;margin-top:12px"><label for="tn${i}">Nombre del taller</label><input id="tn${i}" maxlength="80" value="${esc(t.nombre)}"><label class="chk"><input type="checkbox" id="ta${i}"${t.activo?' checked':''}> Abierto: los estudiantes lo pueden elegir</label><label for="tp${i}">Preguntas</label><textarea id="tp${i}" rows="10" style="min-height:250px;font-size:14px;line-height:1.5">${esc(t.preguntas)}</textarea></div>`).join('')}
+  <div class="row" style="margin-top:12px"><button class="plain sm" id="tadd">${ic('plus')}Agregar un taller</button></div>
+  <p id="terr" class="err" hidden></p><div class="row" style="margin-top:14px"><button id="tsave" style="flex:1">${ic('check')}Guardar</button></div>`,true);
+  $('tadd').onclick=()=>{leer();ts.push({id:'t'+uid().slice(0,7),nombre:'',activo:false,preguntas:''});draw()};
+  $('tsave').onclick=async()=>{leer();const b=$('tsave');b.disabled=true;b.innerHTML='<span class="spin"></span>Guardando…';
+   try{await put('config',{id:'bancos',prueba:B.prueba,talleres:ts,quien:LS.get('itl-yo')||''});CFG=null;await loadTeam();toast('Talleres guardados');closeSheet()}
+   catch(e){const er=$('terr');er.hidden=false;er.textContent=e.message;b.disabled=false;b.innerHTML=ic('check')+'Guardar'}}};
+ draw();
+}
+function plantAj(k,val){return String(val).replace(/\{nombre\}/g,'Ana').replace(/\{faltan\}/g,'Certificado de estudios').replace(/\{taller\}/g,'Liderazgo juvenil').replace(/\{enlace\}/g,location.origin+'/…')}
 
 function sheet(html,stay){
  const sh=$('sheet'),inn=$('sheetIn');const keep=stay?inn.scrollTop:0;
@@ -949,7 +1141,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden)closeShee
 function copy(t){const done=()=>toast('Copiado. Ya lo puedes pegar donde quieras.');try{navigator.clipboard.writeText(t).then(done,()=>showText(t))}catch(e){showText(t)}}
 function showText(t){sheet(`<h2>Copia este texto</h2><textarea style="min-height:240px" id="cpT">${esc(t)}</textarea>`);$('cpT').select()}
 async function refresh(force){if(!team)return;try{await loadTeam();if($('sheet').hidden)render();if(force)toast('Panel actualizado')}catch(e){if(force)toast(e.message)}}
-setInterval(()=>{if(team&&TEAM.includes(route())&&route()!=='ajustes'&&$('sheet').hidden&&!document.hidden)refresh()},30000);
+setInterval(()=>{const f=document.activeElement;if(team&&TEAM.includes(route())&&route()!=='ajustes'&&$('sheet').hidden&&!document.hidden&&!(f&&/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)))refresh()},30000);
 document.addEventListener('pointerdown',e=>{if(RM)return;const b=e.target.closest&&e.target.closest('button,.btn');if(!b||b.disabled)return;const r=b.getBoundingClientRect(),s=Math.max(r.width,r.height);const w=document.createElement('span');w.className='rip';w.style.cssText=`width:${s}px;height:${s}px;left:${e.clientX-r.left-s/2}px;top:${e.clientY-r.top-s/2}px`;b.appendChild(w);setTimeout(()=>w.remove(),650)});
 addEventListener('hashchange',()=>{const sh=$('sheet');sh.classList.remove('open');sh.hidden=true;document.body.style.overflow='';render();try{scrollTo({top:0,behavior:RM?'auto':'smooth'})}catch(e){}});
 render();

@@ -9,8 +9,8 @@
 // Servicio: Brevo por HTTPS (Render gratis bloquea los puertos SMTP 25, 465 y 587).
 //   MAIL_API_KEY = clave de API de Brevo · MAIL_FROM = remitente verificado en Brevo · MAIL_FROM_NAME opcional.
 
-const DEFAULTS = { id: 'mail', modo: 'prueba', prueba: '', nota: 70, asistencia: 80, dias: 3, avisos: { postulacion: true, nota: true, asistencia: true, recordatorio: true } };
-const MOTIVO = { postulacion: 'Postulación', nota: 'Nota baja', asistencia: 'Asistencia baja', recordatorio: 'Recordatorio', prueba: 'Prueba' };
+const DEFAULTS = { id: 'mail', modo: 'prueba', prueba: '', nota: 70, asistencia: 80, dias: 3, avisos: { postulacion: true, jornada: true, nota: true, asistencia: true, recordatorio: true } };
+const MOTIVO = { postulacion: 'Postulación', jornada: 'Jornada', nota: 'Nota baja', asistencia: 'Asistencia baja', recordatorio: 'Recordatorio', prueba: 'Prueba' };
 const LIMITE_DIA = 250; // Brevo gratis permite 300 al día
 const KEEP = 300;
 const okMail = s => /^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i.test(String(s || ''));
@@ -76,7 +76,7 @@ module.exports = function makeMail({ store, uid, iso }) {
     if (tipo === 'prueba') destino = c.prueba;
     else if (noCorreo) { m.estado = 'no desea correos'; m.nota = 'Pidió no recibir correos; quedó solo en el registro.'; }
     else if (!okMail(para)) { m.estado = 'sin correo'; m.nota = 'Esta persona no tiene un correo guardado.'; }
-    else if (tipo === 'postulacion' && c.postulantes) {
+    else if ((tipo === 'postulacion' || tipo === 'jornada') && c.postulantes) {
       if (ejemplo || ejemploMail(para)) m.nota = 'Registro de ejemplo: nunca se le envía.';
       else if (!autorizado) { m.estado = 'sin autorización'; m.nota = 'No ha aceptado los Términos y condiciones; quedó solo en el registro.'; }
       else destino = para;
@@ -100,15 +100,16 @@ module.exports = function makeMail({ store, uid, iso }) {
   }
 
   const first = n => String(n || '').split(' ')[0];
-  const enlaceSolicitud = () => { const u = env().url; return u ? u + '/#mi-estado' : ''; };
-  const ASUNTO = { recibida: 'Recibimos tu postulación', revision: 'Tu postulación está en revisión', admitida: '¡Fuiste admitido(a) a «Yo Emprendedor»!', noadmitida: 'Sobre tu postulación a «Yo Emprendedor»' };
+  const enlaceSolicitud = a => { const u = env().url; return u ? u + (a && a.token ? `/?s=${a.id}.${a.token}` : '/') + '#mi-estado' : ''; };
+  const ASUNTO = { recibida: 'Recibimos tu postulación', revision: 'Tu postulación está en revisión', prueba: 'Tienes una prueba para tu postulación', entrevista: 'Pasaste a la entrevista', espera: 'Tu postulación quedó en lista de espera', admitida: '¡Fuiste admitido(a) a «Yo Emprendedor»!', noadmitida: 'Sobre tu postulación a «Yo Emprendedor»' };
+  const ASUNTO_K = { faltan: 'Te falta un documento para tu postulación', docsok: 'Tu postulación ya está completa', quito: 'Quitaste un documento de tu postulación', pruebaok: 'Recibimos tu prueba' };
 
   // Cada mensaje nuevo que le llega al postulante en «Mi solicitud» también le llega por correo.
   async function postulacion(a, nuevos) {
     for (const [i, msg] of nuevos.entries()) {
       const tx = String(msg.tx || '');
-      const asunto = /nos falta/i.test(tx) ? 'Te falta un documento para tu postulación' : /Recibimos tus documentos/i.test(tx) ? 'Tu postulación ya está completa' : /^Quitaste/.test(tx) ? 'Quitaste un documento de tu postulación' : (ASUNTO[a.estado] || 'Novedades de tu postulación');
-      await enviar({ tipo: 'postulacion', para: a.correo, nombre: a.nombre, asunto, texto: tx, ref: 'app:' + a.id, ejemplo: a.ejemplo, noCorreo: a.noCorreo, autorizado: !!(a.consent && a.consent.version), enlace: enlaceSolicitud(), clave: `app:${a.id}:${(a.log || []).length - nuevos.length + i}` });
+      const asunto = ASUNTO_K[msg.k] || ASUNTO[msg.k] || (/nos falta/i.test(tx) ? 'Te falta un documento para tu postulación' : /Recibimos tus documentos/i.test(tx) ? 'Tu postulación ya está completa' : /^Quitaste/.test(tx) ? 'Quitaste un documento de tu postulación' : (ASUNTO[a.estado] || 'Novedades de tu postulación'));
+      await enviar({ tipo: 'postulacion', para: a.correo, nombre: a.nombre, asunto, texto: tx, ref: 'app:' + a.id, ejemplo: a.ejemplo, noCorreo: a.noCorreo, autorizado: !!(a.consent && a.consent.version), enlace: enlaceSolicitud(a), clave: `app:${a.id}:${(a.log || []).length - nuevos.length + i}` });
     }
   }
 
@@ -154,5 +155,9 @@ module.exports = function makeMail({ store, uid, iso }) {
     return corriendo;
   }
 
-  return { cfg, limpiarCfg, info, enviar, postulacion, revisarEstudiante, revisarTareas, revisarTodo, okMail };
+  // Certificado de una jornada aprobada: le llega a la persona si aceptó los términos.
+  async function jornada(r, texto, enlace) {
+    await enviar({ tipo: 'jornada', para: r.correo, nombre: r.nombre, asunto: `Tu certificado: ${r.tallerNombre}`, texto, ref: 'jor:' + r.id, ejemplo: r.ejemplo, autorizado: !!(r.consent && r.consent.version), enlace, clave: `jor:${r.id}:cert` });
+  }
+  return { cfg, limpiarCfg, info, enviar, postulacion, jornada, revisarEstudiante, revisarTareas, revisarTodo, okMail };
 };
