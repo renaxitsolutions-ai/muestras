@@ -69,6 +69,11 @@ async function makeStore() {
     const { Pool } = require('pg');
     const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: process.env.DATABASE_URL.includes('render.com') ? { rejectUnauthorized: false } : false });
     await pool.query('CREATE TABLE IF NOT EXISTS itl_items (kind text NOT NULL, id text NOT NULL, data jsonb NOT NULL, updated timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (kind, id))');
+    // Copia de seguridad, una sola vez, de todo lo que había antes de la versión 2 (postulaciones, documentos, estudiantes...).
+    // Queda en la misma base, en la tabla itl_copia_v1, para poder volver atrás si algo sale mal.
+    await pool.query('CREATE TABLE IF NOT EXISTS itl_copia_v1 AS SELECT * FROM itl_items');
+    const cc = await pool.query("SELECT kind, count(*)::int AS n, count(*) FILTER (WHERE (data->>'ejemplo') IS DISTINCT FROM 'true')::int AS reales FROM itl_copia_v1 GROUP BY kind ORDER BY kind");
+    console.log('Copia de antes de la v2 (itl_copia_v1): ' + (cc.rows.map(r => `${r.kind} ${r.n} (${r.reales} reales)`).join(', ') || 'vacía'));
     return {
       mode: 'postgres',
       async list(kind) { const r = await pool.query('SELECT data FROM itl_items WHERE kind=$1 ORDER BY updated DESC', [kind]); return r.rows.map(x => x.data); },
@@ -694,6 +699,7 @@ async function handle(req, res) {
   await consentSeed();
   if (!(await store.get('config', 'docs'))) await store.put('config', { id: 'docs', ejemplo: true, docs: DEFAULT_DOCS });
   await cargarTextos();
+  { const ap = await store.list('apps'); console.log(`Postulaciones ahora: ${ap.length} (${ap.filter(a => !a.ejemplo).length} reales)`); }
   mail = makeMail({ store, uid, iso });
   http.createServer((req, res) => handle(req, res).catch(e => { console.error(e); send(res, 500, { error: 'Error del servidor.' }); })).listen(PORT, () => console.log(`Demo lista en el puerto ${PORT} (guardado: ${store.mode}, correo: ${mail.info().conectado ? 'conectado' : 'simulado'})`));
   setTimeout(() => mail.revisarTodo().catch(e => console.error('correo', e)), 15e3);
