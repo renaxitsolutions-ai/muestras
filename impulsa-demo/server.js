@@ -413,8 +413,8 @@ const normNombre = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f
 const hits = new Map(); // límite sencillo de envíos por IP
 // Las jornadas se hacen en grupo desde la misma red (un liceo, un salón): el límite por IP es mucho más alto.
 const jhits = new Map();
-const jlimited = req => { const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress).split(',')[0]; const now = Date.now(); const h = (jhits.get(ip) || []).filter(t => now - t < 3600e3); h.push(now); jhits.set(ip, h); if (jhits.size > 5000) jhits.clear(); return h.length > 3000; };
-const limited = req => { const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress).split(',')[0]; const now = Date.now(); const h = (hits.get(ip) || []).filter(t => now - t < 3600e3); h.push(now); hits.set(ip, h); return h.length > 30; };
+const jlimited = req => { const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress).split(',')[0]; const now = Date.now(); const h = (jhits.get(ip) || []).filter(t => now - t < 3600e3); h.push(now); jhits.set(ip, h); if (jhits.size > 5000) jhits.clear(); return h.length > 20000; };
+const limited = req => { const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress).split(',')[0]; const now = Date.now(); const h = (hits.get(ip) || []).filter(t => now - t < 3600e3); h.push(now); hits.set(ip, h); if (hits.size > 5000) hits.clear(); return h.length > 120; };
 const publicApp = a => ({ id: a.id, nombre: a.nombre, estado: a.estado, fecha: a.fecha, log: a.log, faltan: a.faltan || [], docs: a.docs && !Array.isArray(a.docs) ? a.docs : {}, autorizado: !!(a.consent && a.consent.version), prueba: a.estado === 'prueba' && !a.prueba ? 'pendiente' : (a.prueba ? 'hecha' : '') });
 
 async function handle(req, res) {
@@ -583,6 +583,14 @@ async function handle(req, res) {
   // ----- equipo -----
   if (p.startsWith('/api/team')) {
     if (!isTeam(req)) return send(res, 401, { error: 'Código incorrecto.' });
+    if (req.method === 'GET' && p === '/api/team/copia') {
+      // Copia de todo lo guardado (postulaciones con sus documentos, estudiantes, jornadas, contactos, textos), para guardarla antes de cambiar de servidor.
+      const out = { hecha: new Date().toISOString(), version: 1 };
+      for (const k of [...KINDS, 'files']) out[k] = await store.list(k);
+      const buf = Buffer.from(JSON.stringify(out));
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'content-length': buf.length, 'cache-control': 'no-store', 'content-disposition': `attachment; filename="copia-impulsa-${iso(new Date())}.json"` });
+      return res.end(buf);
+    }
     if (req.method === 'GET' && p === '/api/team/certificado') {
       const r = await store.get('jornadas', clip(url.searchParams.get('id'), 40));
       if (!r || !r.aprobado) return send(res, 404, { error: 'Esa persona todavía no tiene certificado.' });

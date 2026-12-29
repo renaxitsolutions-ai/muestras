@@ -44,8 +44,12 @@ module.exports = function makeMail({ store, uid, iso }) {
   }
   function info() { const e = env(); return { conectado: conectado(), remitente: conectado() ? e.from : '', realPermitido: e.real, limiteDia: LIMITE_DIA }; }
 
-  async function enviadosHoy() { const hoy = iso(new Date()); return (await store.list('mails')).filter(m => /^enviado/.test(m.estado) && m.dia === hoy).length; }
-  async function podar() { const all = await store.list('mails'); for (const m of all.slice(KEEP)) await store.del('mails', m.id); }
+  // Cuántos salieron hoy: se cuenta una vez y luego se lleva la cuenta en memoria (con muchas personas a la vez, leer todo el registro en cada correo tumba el servidor).
+  let hoyCuenta = null;
+  async function enviadosHoy() { const hoy = iso(new Date()); if (!hoyCuenta || hoyCuenta.dia !== hoy) hoyCuenta = { dia: hoy, n: (await store.list('mails')).filter(m => /^enviado/.test(m.estado) && m.dia === hoy).length }; return hoyCuenta.n; }
+  // El registro se recorta como mucho una vez por minuto, no en cada correo.
+  let podando = null, ultimaPoda = 0;
+  async function podar() { if (podando || Date.now() - ultimaPoda < 60e3) return; ultimaPoda = Date.now(); podando = (async () => { const all = await store.list('mails'); for (const m of all.slice(KEEP)) await store.del('mails', m.id); })().finally(() => { podando = null; }); return podando; }
 
   function html(nombre, texto, enlace) {
     const parr = String(texto).split(/\n{2,}/).map(p => `<p style="margin:0 0 14px">${escH(p).replace(/\n/g, '<br>')}</p>`).join('');
@@ -89,7 +93,7 @@ module.exports = function makeMail({ store, uid, iso }) {
       else {
         const asuntoFinal = destino === para ? asunto : `[Prueba] ${asunto}`;
         const textoFinal = destino === para ? texto : `(Correo de prueba. A la persona le iría a: ${para || 'nadie'})\n\n${texto}`;
-        try { await brevo({ to: destino, nombre, asunto: asuntoFinal, texto: textoFinal, enlace }); m.estado = destino === para ? 'enviado' : 'enviado a prueba'; m.enviadoA = destino; }
+        try { await brevo({ to: destino, nombre, asunto: asuntoFinal, texto: textoFinal, enlace }); m.estado = destino === para ? 'enviado' : 'enviado a prueba'; m.enviadoA = destino; if (hoyCuenta) hoyCuenta.n++; }
         catch (e) { m.estado = 'error'; m.nota = String(e.message || e).slice(0, 220); }
       }
     }
