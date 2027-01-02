@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Ebraniz Studio, Spa &amp; Curly Salon | Centro de estética en Santiago de los Caballeros</title>
-<meta name="description" content="Centro de estética. Tratamientos faciales y corporales con valoración previa. Reserva por WhatsApp.">
+<title>Ebraniz Studio, Spa &amp; Curly Salon | Salón de rizos y spa en Santiago de los Caballeros</title>
+<meta name="description" content="Salón especializado en cabello rizado y afro, con spa, en Santiago. Reserva por WhatsApp.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@700;800&family=Manrope:wght@400;500;600;700&display=swap">
 <style>
-:root{--bg:#0E0E0E;--panel:#181818;--tinta:#F6F4EF;--suave:#A3A09A;--linea:rgba(255,255,255,.12);--a:#CC6889;--sobreA:#FFFFFF;--r:4px;--disp:Manrope,system-ui,sans-serif;--sans:Manrope,system-ui,sans-serif;--pesoD:800}
+:root{--logo:#bdbdbd;--bg:#0E0E0E;--panel:#181818;--tinta:#F6F4EF;--suave:#A3A09A;--linea:rgba(255,255,255,.12);--a:#AFB45A;--sobreA:#15150A;--r:4px;--disp:Manrope,system-ui,sans-serif;--sans:Manrope,system-ui,sans-serif;--pesoD:800}
 *{box-sizing:border-box;margin:0}
 html{scroll-behavior:smooth}
 body{background:var(--bg);color:var(--tinta);font:16px/1.65 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:hidden}
@@ -84,67 +84,82 @@ html.anim [data-rv].ve{opacity:1;transform:none}
  .contacto{grid-template-columns:1fr}.hero{min-height:auto;padding-top:130px}}
 @media(max-width:560px){.svs,.pasos,.gal{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.hero-fondo img{animation:none}[data-rv]{opacity:1;transform:none}}
+
+/* teléfono: la franja y el menú van uno debajo del otro, sin tapar el título */
+.marca{display:flex;align-items:center;gap:11px;min-width:0;font-weight:var(--pesoD)}
+.marca img{width:38px;height:38px;border-radius:50%;object-fit:cover;flex:none;background:#fff}
+.gal .logo{background:var(--logo,#fff)}
+.gal .logo img{object-fit:contain;padding:7%}
+.nota-fotos{margin-top:18px;font-size:.86rem;border-left:2px solid var(--a);padding-left:12px}
+.dato b{display:block;margin-top:3px}
+@media(max-width:1100px){.aviso{position:static}.nav{position:sticky;top:0;padding:10px 0}.hero{padding-top:84px}}
+@media(max-width:900px){.hero{padding-top:64px}}
+@media(max-width:720px){.nav a.enl{display:none}.marca{font-size:1rem;line-height:1.15}.nav .btn{padding:11px 18px;font-size:.88rem;white-space:nowrap;flex:none}
+ .hero{min-height:78svh;padding-bottom:56px}.hero h1{font-size:clamp(2.5rem,11.5vw,3.6rem)}
+ .hero-fondo::after{background:linear-gradient(0deg,var(--bg) 12%,color-mix(in srgb,var(--bg) 78%,transparent) 60%,color-mix(in srgb,var(--bg) 46%,transparent))}
+ .gal .logo{aspect-ratio:16/10}.contacto{padding:26px 22px}.contacto .btn{width:100%;justify-content:center}}
 </style>
 </head>
 <body>
-<div class="aviso">Propuesta de diseño para Ebraniz Studio, Spa &amp; Curly Salon — muestra de cómo quedaría su página. Hecha por Jeremy Rojas · Therojas AI Agency</div>
+<div class="aviso">Propuesta de diseño para Ebraniz Studio, Spa &amp; Curly Salon — muestra de cómo quedaría su página. Hecha por Jeremy Rojas · TheRojas AI Agency</div>
 <nav class="nav"><div class="w">
-  <span class="marca">Ebraniz Studio, Spa &amp; Curly Salon</span>
+  <span class="marca"><img src="https://lh5.googleusercontent.com/-VVnzHinBTHM/AAAAAAAAAAI/AAAAAAAAAAA/5KVwcaOlB3c/s600-p-k-no-ns-nd/photo.jpg" alt="" referrerpolicy="no-referrer" onerror="this.remove()"><span>Ebraniz</span></span>
   <span class="enls">
     <a class="enl" href="#servicios">Servicios</a>
     <a class="enl" href="#fotos">Fotos</a>
     <a class="enl" href="#contacto">Contacto</a>
-    <a class="btn" href="https://api.whatsapp.com/send?phone=18495352885&amp;text=Hola%20Ebraniz%20Studio,%20Spa%20&amp;%20Curly%20Salon,%20los%20vi%20en%20Google%20y%20quiero%20información." target="_blank" rel="noopener">Reservar cita</a>
+    <a class="btn" href="https://api.whatsapp.com/send?phone=18495352885&amp;text=Hola%20Ebraniz%20Studio%2C%20Spa%20%26%20Curly%20Salon%2C%20los%20vi%20en%20Google%20y%20quiero%20informaci%C3%B3n." target="_blank" rel="noopener">Reservar cita</a>
   </span>
 </div></nav>
 <main>
   <section class="hero">
-    <div class="hero-fondo"><img src="https://lh3.googleusercontent.com/gps-cs-s/ANWiy9ShG8V6ed6Zzik7xXxtQ766cx4W9NlCWHJVHnaawpQR_krutptC7DkfHRkag5pewqW1ih0K9Yv9LR-AKoL4C5d2c1YOZRIeIV7OhwDr6Ha-xV1Jy119S7fNkvXN7Gvuk-HPRq3a6R-liOs=w1200-h900-k-no" alt="Ebraniz Studio, Spa &amp; Curly Salon" referrerpolicy="no-referrer" onerror="this.remove()"></div>
+    <div class="hero-fondo"><img src="https://images.pexels.com/photos/7755651/pexels-photo-7755651.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=1600" alt=""></div>
     <div class="w">
-      <span class="rot">Centro de estética · Santiago de los Caballeros</span>
-      <h1>Cuidarte<br><em>es la inversión</em></h1>
-      <p class="lede">Tratamientos faciales y corporales con valoración previa. Reserva por WhatsApp.</p>
-      <div class="estrellas"><b>5</b><span>★★★★★</span><span>27 reseñas en Google</span></div>
-      <div class="cta"><a class="btn" href="https://api.whatsapp.com/send?phone=18495352885&amp;text=Hola%20Ebraniz%20Studio,%20Spa%20&amp;%20Curly%20Salon,%20los%20vi%20en%20Google%20y%20quiero%20información." target="_blank" rel="noopener">Reservar cita</a>
+      <span class="rot">Salón de rizos y spa · Santiago de los Caballeros</span>
+      <h1>Tus rizos,<br><em>en buenas manos</em></h1>
+      <p class="lede">Cabello rizado, afro y lacio, y un spa para desconectarte. Reserva por WhatsApp.</p>
+      <div class="estrellas"><b>5</b><span>★★★★★</span><span>33 reseñas en Google</span></div>
+      <div class="cta"><a class="btn" href="https://api.whatsapp.com/send?phone=18495352885&amp;text=Hola%20Ebraniz%20Studio%2C%20Spa%20%26%20Curly%20Salon%2C%20los%20vi%20en%20Google%20y%20quiero%20informaci%C3%B3n." target="_blank" rel="noopener">Reservar cita</a>
         <a class="btn btn-l" href="#servicios">Ver servicios</a></div>
     </div>
   </section>
 
-  <section class="sec" style="padding-top:0"><div class="w"><div class="cifras"><div data-rv><b>5</b><span>★ en Google</span></div><div data-rv><b>27</b><span>reseñas</span></div><div data-rv><b>2</b><span>toques para escribir</span></div><div data-rv><b>24 h</b><span>tu página no cierra</span></div></div></div></section>
+  <section class="sec" style="padding-top:0"><div class="w"><div class="cifras"><div data-rv><b>5</b><span>★ en Google</span></div><div data-rv><b>33</b><span>reseñas</span></div><div data-rv><b>2</b><span>toques para escribir</span></div><div data-rv><b>24 h</b><span>tu página no cierra</span></div></div></div></section>
 
   <section class="sec" id="servicios"><div class="w">
     <span class="rot">Lo que ofrecemos</span>
     <h2>Servicios</h2>
     <div class="svs"><article class="sv" data-rv><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
         stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></span>
-        <h3>Valoración personalizada</h3><p>Primero vemos tu caso y luego proponemos.</p>
-        <a class="mini" href="https://api.whatsapp.com/send?phone=18495352885&text=Hola%20Ebraniz%20Studio,%20Spa%20&%20Curly%20Salon,%20quiero%20información%20sobre:%20Valoración%20personalizada" target="_blank" rel="noopener">Preguntar por esto →</a></article><article class="sv" data-rv><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        <h3>Corte y definición de rizos</h3><p>Cortamos según tu rizo, no en contra.</p>
+        <a class="mini" href="https://api.whatsapp.com/send?phone=18495352885&amp;text=Hola%20Ebraniz%20Studio%2C%20Spa%20%26%20Curly%20Salon%2C%20quiero%20informaci%C3%B3n%20sobre%3A%20Corte%20y%20definici%C3%B3n%20de%20rizos" target="_blank" rel="noopener">Preguntar por esto →</a></article><article class="sv" data-rv><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
         stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></span>
-        <h3>Limpieza facial profunda</h3><p>Piel más limpia y descansada.</p>
-        <a class="mini" href="https://api.whatsapp.com/send?phone=18495352885&text=Hola%20Ebraniz%20Studio,%20Spa%20&%20Curly%20Salon,%20quiero%20información%20sobre:%20Limpieza%20facial%20profunda" target="_blank" rel="noopener">Preguntar por esto →</a></article><article class="sv" data-rv><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        <h3>Cabello afro</h3><p>Cuidado y peinados que respetan tu textura.</p>
+        <a class="mini" href="https://api.whatsapp.com/send?phone=18495352885&amp;text=Hola%20Ebraniz%20Studio%2C%20Spa%20%26%20Curly%20Salon%2C%20quiero%20informaci%C3%B3n%20sobre%3A%20Cabello%20afro" target="_blank" rel="noopener">Preguntar por esto →</a></article><article class="sv" data-rv><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
         stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
-        <h3>Tratamientos corporales</h3><p>Planes por sesiones, con seguimiento.</p>
-        <a class="mini" href="https://api.whatsapp.com/send?phone=18495352885&text=Hola%20Ebraniz%20Studio,%20Spa%20&%20Curly%20Salon,%20quiero%20información%20sobre:%20Tratamientos%20corporales" target="_blank" rel="noopener">Preguntar por esto →</a></article><article class="sv" data-rv><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        <h3>Hidratación profunda</h3><p>Para el rizo seco, maltratado o en transición.</p>
+        <a class="mini" href="https://api.whatsapp.com/send?phone=18495352885&amp;text=Hola%20Ebraniz%20Studio%2C%20Spa%20%26%20Curly%20Salon%2C%20quiero%20informaci%C3%B3n%20sobre%3A%20Hidrataci%C3%B3n%20profunda" target="_blank" rel="noopener">Preguntar por esto →</a></article><article class="sv" data-rv><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
         stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 7v6c0 4 3.4 7.4 8 8 4.6-.6 8-4 8-8V7z"/></svg></span>
-        <h3>Depilación</h3><p>Por zonas, con equipo adecuado para tu piel.</p>
-        <a class="mini" href="https://api.whatsapp.com/send?phone=18495352885&text=Hola%20Ebraniz%20Studio,%20Spa%20&%20Curly%20Salon,%20quiero%20información%20sobre:%20Depilación" target="_blank" rel="noopener">Preguntar por esto →</a></article><article class="sv" data-rv><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        <h3>Cabello lacio</h3><p>Corte, lavado y secado sin castigar el pelo.</p>
+        <a class="mini" href="https://api.whatsapp.com/send?phone=18495352885&amp;text=Hola%20Ebraniz%20Studio%2C%20Spa%20%26%20Curly%20Salon%2C%20quiero%20informaci%C3%B3n%20sobre%3A%20Cabello%20lacio" target="_blank" rel="noopener">Preguntar por esto →</a></article><article class="sv" data-rv><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
         stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2 6 4-14 2 8h6"/></svg></span>
-        <h3>Cuidado de la piel</h3><p>Rutinas simples que sí puedes mantener.</p>
-        <a class="mini" href="https://api.whatsapp.com/send?phone=18495352885&text=Hola%20Ebraniz%20Studio,%20Spa%20&%20Curly%20Salon,%20quiero%20información%20sobre:%20Cuidado%20de%20la%20piel" target="_blank" rel="noopener">Preguntar por esto →</a></article><article class="sv" data-rv><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        <h3>Spa y faciales</h3><p>Un rato para ti antes de volver a la calle.</p>
+        <a class="mini" href="https://api.whatsapp.com/send?phone=18495352885&amp;text=Hola%20Ebraniz%20Studio%2C%20Spa%20%26%20Curly%20Salon%2C%20quiero%20informaci%C3%B3n%20sobre%3A%20Spa%20y%20faciales" target="_blank" rel="noopener">Preguntar por esto →</a></article><article class="sv" data-rv><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
         stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.4-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 19 12c0 4.6-7 9-7 9z"/></svg></span>
-        <h3>Paquetes por sesiones</h3><p>Mejor precio cuando el plan es completo.</p>
-        <a class="mini" href="https://api.whatsapp.com/send?phone=18495352885&text=Hola%20Ebraniz%20Studio,%20Spa%20&%20Curly%20Salon,%20quiero%20información%20sobre:%20Paquetes%20por%20sesiones" target="_blank" rel="noopener">Preguntar por esto →</a></article></div>
+        <h3>Formación de estilistas</h3><p>Aprende a trabajar rizos de verdad.</p>
+        <a class="mini" href="https://api.whatsapp.com/send?phone=18495352885&amp;text=Hola%20Ebraniz%20Studio%2C%20Spa%20%26%20Curly%20Salon%2C%20quiero%20informaci%C3%B3n%20sobre%3A%20Formaci%C3%B3n%20de%20estilistas" target="_blank" rel="noopener">Preguntar por esto →</a></article></div>
     <p class="nota-edit">Esta lista es de ejemplo: en su página final van sus servicios y precios reales, tal como usted los tenga.</p>
   </div></section>
 
   <section class="sec" id="fotos"><div class="w">
-          <span class="rot">Fotos reales de su Google</span><h2>Así se ve Ebraniz Studio, Spa &amp; Curly Salon</h2>
-          <div class="gal"><figure data-rv><img src="https://lh3.googleusercontent.com/gps-cs-s/ANWiy9ShG8V6ed6Zzik7xXxtQ766cx4W9NlCWHJVHnaawpQR_krutptC7DkfHRkag5pewqW1ih0K9Yv9LR-AKoL4C5d2c1YOZRIeIV7OhwDr6Ha-xV1Jy119S7fNkvXN7Gvuk-HPRq3a6R-liOs=w1200-h900-k-no" alt="Ebraniz Studio, Spa &amp; Curly Salon" loading="lazy" referrerpolicy="no-referrer" onerror="this.closest('figure').remove()"></figure><figure data-rv><img src="https://lh5.googleusercontent.com/-VVnzHinBTHM/AAAAAAAAAAI/AAAAAAAAAAA/5KVwcaOlB3c/s44-p-k-no-ns-nd/photo.jpg=w1200-h900-k-no" alt="Ebraniz Studio, Spa &amp; Curly Salon" loading="lazy" referrerpolicy="no-referrer" onerror="this.closest('figure').remove()"></figure></div></div></section>
+          <span class="rot">Fotos</span><h2>Así se vería Ebraniz</h2>
+          <div class="gal"><figure data-rv class="logo"><img src="https://lh5.googleusercontent.com/-VVnzHinBTHM/AAAAAAAAAAI/AAAAAAAAAAA/5KVwcaOlB3c/s600-p-k-no-ns-nd/photo.jpg" alt="Ebraniz Studio, Spa &amp; Curly Salon" loading="lazy" referrerpolicy="no-referrer" onerror="this.closest('figure').remove()"></figure><figure data-rv><img src="https://images.pexels.com/photos/7755215/pexels-photo-7755215.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=1400" alt="Cabello rizado en el salón" loading="lazy"></figure><figure data-rv><img src="https://images.pexels.com/photos/6663564/pexels-photo-6663564.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=1400" alt="Facial con masaje" loading="lazy"></figure></div>
+          <p class="nota-fotos">El logo es el suyo. Las demás fotos son de ejemplo: en la página final van las de su negocio.</p></div></section>
 
   <section class="sec"><div class="w">
     <span class="rot">Cómo funciona</span>
     <h2>Así de fácil</h2>
-    <div class="pasos"><div class="paso" data-rv><b>01</b><h3>Reservas</h3><p>Escríbenos y elegimos día y hora.</p></div><div class="paso" data-rv><b>02</b><h3>Valoramos</h3><p>Vemos tu piel y te explicamos las opciones.</p></div><div class="paso" data-rv><b>03</b><h3>Tratamos</h3><p>Plan claro, con resultados que se pueden ver.</p></div></div>
+    <div class="pasos"><div class="paso" data-rv><b>01</b><h3>Reservas</h3><p>Escríbenos y elegimos día y hora.</p></div><div class="paso" data-rv><b>02</b><h3>Valoramos</h3><p>Vemos tu cabello y te explicamos las opciones.</p></div><div class="paso" data-rv><b>03</b><h3>Te atendemos</h3><p>Sales sabiendo cómo cuidarlo en casa.</p></div></div>
   </div></section>
 
   <section class="sec" id="contacto"><div class="w"><div class="contacto">
@@ -153,24 +168,24 @@ html.anim [data-rv].ve{opacity:1;transform:none}
       <h2>Reservar cita</h2>
       <p style="margin-top:12px">Escríbanos por WhatsApp y le respondemos en el día.</p>
       <div class="cta" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:26px">
-        <a class="btn" href="https://api.whatsapp.com/send?phone=18495352885&amp;text=Hola%20Ebraniz%20Studio,%20Spa%20&amp;%20Curly%20Salon,%20los%20vi%20en%20Google%20y%20quiero%20información." target="_blank" rel="noopener">WhatsApp +18495352885</a>
+        <a class="btn" href="https://api.whatsapp.com/send?phone=18495352885&amp;text=Hola%20Ebraniz%20Studio%2C%20Spa%20%26%20Curly%20Salon%2C%20los%20vi%20en%20Google%20y%20quiero%20informaci%C3%B3n." target="_blank" rel="noopener">WhatsApp 849-535-2885</a>
         <a class="btn btn-l" href="https://www.google.com/maps/search/?api=1&amp;query=Ebraniz+Studio%2C+Spa+%26+Curly+Salon&amp;query_place_id=ChIJa4WFAQDFsY4RkRw--1FH5M4" target="_blank" rel="noopener">Cómo llegar</a>
       </div>
     </div>
-    <div><div class="dato"><span>Horario</span><b>Hoy (lunes): 7:30 a. m.–6 p. m.</b></div><div class="dato"><span>Dirección</span><b>Modulo 3, Av. Bartolomé Colón 73, Santiago de los Caballeros 51000</b></div><div class="dato"><span>Teléfono</span><b>+18495352885</b></div></div>
+    <div><div class="dato"><span>Horario</span><b>Lunes y de miércoles a sábado: 9 a. m. a 6 p. m.<br>Martes y domingo: cerrado</b></div><div class="dato"><span>Dirección</span><b>Av. Bartolomé Colón 73, Módulo 3, Santiago de los Caballeros</b></div><div class="dato"><span>Teléfono</span><b>849-535-2885</b></div></div>
   </div></div></section>
 
   <section class="sec" style="padding-top:0"><div class="w">
     <span class="rot">Preguntas frecuentes</span>
     <h2>Antes de escribir</h2>
-    <div style="margin-top:30px"><details data-rv><summary>¿La primera cita tiene costo?</summary><p>Escríbenos y te confirmamos cómo funciona la valoración.</p></details><details data-rv><summary>¿Cuántas sesiones necesito?</summary><p>Depende de tu caso; te lo decimos después de valorarte.</p></details><details data-rv><summary>¿Atienden con cita o por orden de llegada?</summary><p>Mejor con cita: escríbenos y te apartamos el horario.</p></details></div>
+    <div style="margin-top:30px"><details data-rv><summary>¿Trabajan todo tipo de rizo?</summary><p>Sí, rizado, afro y lacio. Mándanos una foto de tu cabello y te orientamos.</p></details><details data-rv><summary>¿Cómo debo llegar a la cita?</summary><p>Te lo decimos por WhatsApp cuando reserves, según el servicio.</p></details><details data-rv><summary>¿Atienden con cita o por orden de llegada?</summary><p>Mejor con cita: escríbenos y te apartamos el horario.</p></details></div>
   </div></section>
 </main>
 <footer class="pie"><div class="w" style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap">
   <span>Ebraniz Studio, Spa &amp; Curly Salon · Santiago de los Caballeros</span>
-  <span>Propuesta de diseño · Therojas AI Agency · Jeremy Rojas</span>
+  <span>Propuesta de diseño · TheRojas AI Agency · Jeremy Rojas</span>
 </div></footer>
-<a class="flota" href="https://api.whatsapp.com/send?phone=18495352885&amp;text=Hola%20Ebraniz%20Studio,%20Spa%20&amp;%20Curly%20Salon,%20los%20vi%20en%20Google%20y%20quiero%20información." target="_blank" rel="noopener" aria-label="WhatsApp">
+<a class="flota" href="https://api.whatsapp.com/send?phone=18495352885&amp;text=Hola%20Ebraniz%20Studio%2C%20Spa%20%26%20Curly%20Salon%2C%20los%20vi%20en%20Google%20y%20quiero%20informaci%C3%B3n." target="_blank" rel="noopener" aria-label="WhatsApp">
 <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-1.7-.1-.4-.1-.9-.3-1.5-.6-2.6-1.1-4.3-3.8-4.4-4-.1-.2-1-1.4-1-2.6s.6-1.8.9-2.1c.2-.2.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 1.9c.1.2.1.3 0 .5l-.3.5-.3.3c-.1.1-.3.3-.1.6.1.2.6 1.1 1.4 1.8 1 .9 1.8 1.1 2 1.2.2.1.4.1.5-.1l.7-.8c.2-.2.3-.2.5-.1l1.8.9c.3.1.4.2.5.3.1.2.1.6-.1 1.2z"/></svg></a>
 <script>
 (function(){

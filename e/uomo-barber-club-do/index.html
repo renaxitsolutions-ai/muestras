@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://videos.pexels.com"><link rel="preconnect" href="https://images.unsplash.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Outfit:wght@400;500;600;700&display=swap">
-<style>:root{--bg:#F7F2E8;--panel:#FFFDF8;--tinta:#2A2116;--suave:#7C6E5B;--linea:rgba(0,0,0,.11);--a:#CF6C3C;--c:#AD2B46;--dark:#2A2116;--sobreA:#FFFFFF;--r:28px;--disp:"Inter Tight",system-ui,sans-serif;--sans:Outfit,system-ui,sans-serif;--pesoD:700}
+<style>:root{--logo:#000;--bg:#F7F2E8;--panel:#FFFDF8;--tinta:#2A2116;--suave:#7C6E5B;--linea:rgba(0,0,0,.11);--a:#CF6C3C;--c:#AD2B46;--dark:#2A2116;--sobreA:#FFFFFF;--r:28px;--disp:"Inter Tight",system-ui,sans-serif;--sans:Outfit,system-ui,sans-serif;--pesoD:700}
 
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -237,14 +237,22 @@ body{padding-top:0}
 .filtro-contraste [data-hero-media] video{filter:contrast(1.14) saturate(1.1)}
 .filtro-frio [data-hero-media] video{filter:saturate(.9) hue-rotate(-8deg) contrast(1.05)}
 .filtro-grises [data-hero-media] video{filter:grayscale(1) contrast(1.1)}
+
+.aviso{height:auto!important;min-height:30px;padding:6px 14px;line-height:1.35}
+.marca{display:flex;align-items:center;gap:12px}
+.marca img{width:42px;height:42px;border-radius:50%;object-fit:cover;flex:none;background:#fff}
+.real-f.logo{background:var(--logo,#fff)}
+.real-f.logo img{object-fit:contain;padding:5%}
+@media(max-width:900px){.aviso{position:static}.nav{position:sticky;top:0!important;padding:12px 0}.nav.fuera{transform:none}.marca{font-size:1.08rem}.marca small{letter-spacing:.14em;font-size:.56rem;line-height:1.3}.nav .btn{padding:11px 17px;white-space:nowrap;flex:none}.h-min{padding-top:44px!important}}
+@media(max-width:600px){.real-g{grid-template-columns:1fr 1fr!important}.real-g .real-f:first-child{grid-column:1/-1}.fila-min b{white-space:nowrap}}
 </style>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BarberShop", "name": "Uomo Barber Club", "telephone": "+18298963411", "address": "C. 2A 6, Santo Domingo 10127", "image": "https://images.unsplash.com/photo-1587909209111-5097ee578ec3?w=1600&q=70&fm=jpg&fit=crop&auto=format", "openingHours": "Hoy (lunes): 9 a. m.–8 p. m.", "aggregateRating": {"@type": "AggregateRating", "ratingValue": 5, "reviewCount": 1385}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BarberShop", "name": "Uomo Barber Club", "telephone": "+18298963411", "address": "C. 2A 6, Santo Domingo", "image": "https://images.unsplash.com/photo-1587909209111-5097ee578ec3?w=1600&q=70&fm=jpg&fit=crop&auto=format", "openingHours": ["Mo 09:00-20:00", "Tu-We 08:00-21:00", "Th 08:00-16:00", "Sa 09:00-21:00", "Su 10:00-16:00"], "aggregateRating": {"@type": "AggregateRating", "ratingValue": 5, "reviewCount": 1502}}</script>
 </head>
 <body>
-<div class="aviso">Propuesta de diseño para <b>Uomo Barber Club</b> — muestra de cómo quedaría su página.</div>
+<div class="aviso">Propuesta de diseño para <b>Uomo Barber Club</b> — muestra de cómo quedaría su página. Hecha por Jeremy Rojas · TheRojas AI Agency</div>
 <div class="pre" aria-hidden="true"><div class="pre-in"><b><span>Uomo Barber Club</span></b><small>0%</small></div></div><div class="cur" aria-hidden="true"></div><div class="progreso" aria-hidden="true"></div>
 <header class="nav"><div class="w">
-  <a class="marca" href="#inicio">Uomo Barber Club<small>Barbería · Santo Domingo</small></a>
+  <a class="marca" href="#inicio"><img src="https://lh3.googleusercontent.com/-uhBUwalGqz8/AAAAAAAAAAI/AAAAAAAAAAA/ODhWvuFUyA0/s600-p-k-no-ns-nd/photo.jpg" alt="" referrerpolicy="no-referrer" onerror="this.remove()"><span>Uomo Barber Club<small>Barbería · Santo Domingo</small></span></a>
   <nav class="links"><a href="#carta">Servicios</a><a href="#historia">Nosotros</a><a href="#fotos">Fotos</a><a href="#reservar">Contacto</a></nav>
   <a class="btn btn-a" href="#reservar">Reservar cita</a>
 </div></header>
@@ -269,17 +277,17 @@ body{padding-top:0}
 </article><article class="plato" data-g="0">
   <div class="plato-f"><img src="https://images.unsplash.com/photo-1534297635766-a262cdcb8ee4?w=900&amp;q=76&amp;fm=jpg&amp;fit=crop&amp;auto=format" alt="Corte + barba" loading="lazy"></div>
   <div><h3>Corte + barba<small>El más pedido</small></h3><p>El paquete completo. Sales listo para lo que sea. · 1 h</p></div>
-  <div class="plato-d"><b>RD$1.250</b><button class="mas" type="button" data-id="s2" aria-label="Añadir Corte + barba">+</button></div>
+  <div class="plato-d"><b>RD$1,250</b><button class="mas" type="button" data-id="s2" aria-label="Añadir Corte + barba">+</button></div>
 </article><article class="plato" data-g="0">
   <div class="plato-f"><img src="https://images.unsplash.com/photo-1605497788044-5a32c7078486?w=900&amp;q=76&amp;fm=jpg&amp;fit=crop&amp;auto=format" alt="Fade / degradado" loading="lazy"></div>
   <div><h3>Fade / degradado</h3><p>Del cero al alto, con la transición limpia. Aquí no se nota el escalón. · 45 min</p></div>
-  <div class="plato-d"><b>RD$1.000</b><button class="mas" type="button" data-id="s3" aria-label="Añadir Fade / degradado">+</button></div>
+  <div class="plato-d"><b>RD$1,000</b><button class="mas" type="button" data-id="s3" aria-label="Añadir Fade / degradado">+</button></div>
 </article><article class="plato" data-g="0">
   <div class="plato-f"><img src="https://images.unsplash.com/photo-1599351431202-1e0f0137899a?w=900&amp;q=76&amp;fm=jpg&amp;fit=crop&amp;auto=format" alt="Diseño o línea" loading="lazy"></div>
   <div><h3>Diseño o línea</h3><p>Lo que traigas en la cabeza, te lo hacemos a navaja. · 50 min</p></div>
-  <div class="plato-d"><b>RD$1.150</b><button class="mas" type="button" data-id="s4" aria-label="Añadir Diseño o línea">+</button></div>
+  <div class="plato-d"><b>RD$1,150</b><button class="mas" type="button" data-id="s4" aria-label="Añadir Diseño o línea">+</button></div>
 </article><article class="plato" data-g="0">
-  <div class="plato-f"><img src="https://images.unsplash.com/photo-1567894340315-735d7c361db0?w=900&amp;q=76&amp;fm=jpg&amp;fit=crop&amp;auto=format" alt="Corte de niño" loading="lazy"></div>
+  <div class="plato-f"><img src="https://images.pexels.com/photos/7697673/pexels-photo-7697673.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=900" alt="Corte de niño" loading="lazy"></div>
   <div><h3>Corte de niño</h3><p>Con paciencia y sin dramas. Menores de 12 años. · 30 min</p></div>
   <div class="plato-d"><b>RD$700</b><button class="mas" type="button" data-id="s5" aria-label="Añadir Corte de niño">+</button></div>
 </article><article class="plato oculto" data-g="1">
@@ -299,17 +307,18 @@ body{padding-top:0}
   <div><h3>Mascarilla facial</h3><p>Limpieza, vapor y masaje. Para cuando la piel pide tregua. · 30 min</p></div>
   <div class="plato-d"><b>RD$800</b><button class="mas" type="button" data-id="s9" aria-label="Añadir Mascarilla facial">+</button></div>
 </article><article class="plato oculto" data-g="1">
-  <div class="plato-f"><img src="https://images.unsplash.com/photo-1520975954732-35dd22299614?w=900&amp;q=76&amp;fm=jpg&amp;fit=crop&amp;auto=format" alt="Tinte o cubrecanas" loading="lazy"></div>
+  <div class="plato-f"><img src="https://images.unsplash.com/photo-1567894340315-735d7c361db0?w=900&amp;q=76&amp;fm=jpg&amp;fit=crop&amp;auto=format" alt="Tinte o cubrecanas" loading="lazy"></div>
   <div><h3>Tinte o cubrecanas</h3><p>Color parejo, sin que parezca pintado. Incluye lavado. · 1 h 15</p></div>
-  <div class="plato-d"><b>RD$1.950</b><button class="mas" type="button" data-id="s10" aria-label="Añadir Tinte o cubrecanas">+</button></div>
+  <div class="plato-d"><b>RD$1,950</b><button class="mas" type="button" data-id="s10" aria-label="Añadir Tinte o cubrecanas">+</button></div>
 </article></div>
   <p class="baja" style="font-size:.82rem">Precios en DOP. Carta de muestra: se cambia por la real del negocio.</p>
 </div></section><section class="sec reales" id="fotos"><div class="w">
-  <span class="rot">Así es Uomo Barber Club</span>
-  <h2 class="tit" data-titular><span class="linea"><span>Tal como te</span></span><span class="linea"><span><em>reciben hoy</em></span></span></h2>
-  <div class="real-nota" data-rv><b>5</b><span>★★★★★</span><small>1.385 reseñas en Google</small></div>
-  <div class="real-g real-2"><figure class="real-f" data-rv><img src="https://lh3.googleusercontent.com/gps-cs-s/ANWiy9SxgO9saCQJn_DHA-ZAeB0dTSC95HlDLtMHZZFJWPbsxQ1tMam7FX8L12DptwEMFGJi0jPTxeNFb3R1ntWWaqxta3dyJ9VeTPRMLze181_7_FfGXu0Alin5obw2jli8LGjcRFe9FVQkaPkM=w1200-h900-k-no" alt="Uomo Barber Club" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></figure><figure class="real-f" data-rv><img src="https://lh3.googleusercontent.com/-uhBUwalGqz8/AAAAAAAAAAI/AAAAAAAAAAA/ODhWvuFUyA0/s44-p-k-no-ns-nd/photo.jpg=w1200-h900-k-no" alt="Uomo Barber Club" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></figure></div>
-</div></section><section class="sec" style="padding-top:0"><div class="w"><div class="cifras"><div class="cifra" data-rv><b data-cuenta="5" data-suf="">5</b><span>Estrellas en Google</span></div><div class="cifra" data-rv><b data-cuenta="1385" data-suf="+">1385+</b><span>Reseñas de clientes</span></div><div class="cifra" data-rv><b data-cuenta="2" data-suf=" toques">2 toques</b><span>Para reservar tu cita</span></div><div class="cifra" data-rv><b data-cuenta="24" data-suf=" h">24 h</b><span>Tu página siempre abierta</span></div></div></div></section><section class="sec" id="historia"><div class="w hist-min">
+  <span class="rot">Fotos del local</span>
+  <h2 class="tit" data-titular><span class="linea"><span>Así se vería</span></span><span class="linea"><span><em>su local</em></span></span></h2>
+  <div class="real-nota" data-rv><b>5</b><span>★★★★★</span><small>1,502 reseñas en Google</small></div>
+  <div class="real-g real-3"><figure class="real-f logo" data-rv><img src="https://lh3.googleusercontent.com/-uhBUwalGqz8/AAAAAAAAAAI/AAAAAAAAAAA/ODhWvuFUyA0/s600-p-k-no-ns-nd/photo.jpg" alt="Uomo Barber Club" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></figure><figure class="real-f" data-rv><img src="https://images.pexels.com/photos/7518739/pexels-photo-7518739.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=1400" alt="Foto de ejemplo" loading="lazy"></figure><figure class="real-f" data-rv><img src="https://images.pexels.com/photos/3992850/pexels-photo-3992850.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=1400" alt="Foto de ejemplo" loading="lazy"></figure></div>
+  <p class="baja" style="font-size:.86rem">El logo es el suyo. Las demás fotos son de ejemplo: en la página final van las de su local.</p>
+</div></section><section class="sec" style="padding-top:0"><div class="w"><div class="cifras"><div class="cifra" data-rv><b data-cuenta="5" data-suf="">5</b><span>Estrellas en Google</span></div><div class="cifra" data-rv><b data-cuenta="1502" data-suf="">1,502</b><span>Reseñas de clientes</span></div><div class="cifra" data-rv><b data-cuenta="2" data-suf=" toques">2 toques</b><span>Para reservar tu cita</span></div><div class="cifra" data-rv><b data-cuenta="24" data-suf=" h">24 h</b><span>Tu página siempre abierta</span></div></div></div></section><section class="sec" id="historia"><div class="w hist-min">
   <div><span class="rot">Uomo Barber Club</span><h2 class="tit" data-titular><span class="linea"><span>Nuestra</span></span><span class="linea"><span><em>forma</em></span></span></h2></div>
   <div><p class="ilum" data-ilumina>Aquí no se corta en serie. Cada cliente se sienta, se habla de lo que quiere y se trabaja hasta que queda.</p><p class="baja" data-rv>Máquinas afiladas, navaja nueva en cada servicio y toalla caliente siempre lista. Los detalles son el oficio.</p></div>
 </div></section><section class="sec" style="padding-top:0"><div class="w">
@@ -317,10 +326,10 @@ body{padding-top:0}
   <h2 class="tit" data-titular><span class="linea"><span>Los que</span></span><span class="linea"><span><em>no fallan</em></span></span></h2>
   <div class="lista-min"><div class="fila-min" data-rv><span class="num">01</span>
   <div><h3>Corte de cabello</h3><p>Como lo pidas: tijera, máquina o las dos. Lavado y peinado incluidos.</p></div><b>RD$750</b><img src="https://images.unsplash.com/photo-1622286342621-4bd786c2447c?w=900&amp;q=76&amp;fm=jpg&amp;fit=crop&amp;auto=format" alt="" loading="lazy"></div><div class="fila-min" data-rv><span class="num">02</span>
-  <div><h3>Corte + barba</h3><p>El paquete completo. Sales listo para lo que sea.</p></div><b>RD$1.250</b><img src="https://images.unsplash.com/photo-1534297635766-a262cdcb8ee4?w=900&amp;q=76&amp;fm=jpg&amp;fit=crop&amp;auto=format" alt="" loading="lazy"></div><div class="fila-min" data-rv><span class="num">03</span>
-  <div><h3>Fade / degradado</h3><p>Del cero al alto, con la transición limpia. Aquí no se nota el escalón.</p></div><b>RD$1.000</b><img src="https://images.unsplash.com/photo-1605497788044-5a32c7078486?w=900&amp;q=76&amp;fm=jpg&amp;fit=crop&amp;auto=format" alt="" loading="lazy"></div><div class="fila-min" data-rv><span class="num">04</span>
-  <div><h3>Diseño o línea</h3><p>Lo que traigas en la cabeza, te lo hacemos a navaja.</p></div><b>RD$1.150</b><img src="https://images.unsplash.com/photo-1599351431202-1e0f0137899a?w=900&amp;q=76&amp;fm=jpg&amp;fit=crop&amp;auto=format" alt="" loading="lazy"></div><div class="fila-min" data-rv><span class="num">05</span>
-  <div><h3>Corte de niño</h3><p>Con paciencia y sin dramas. Menores de 12 años.</p></div><b>RD$700</b><img src="https://images.unsplash.com/photo-1567894340315-735d7c361db0?w=900&amp;q=76&amp;fm=jpg&amp;fit=crop&amp;auto=format" alt="" loading="lazy"></div></div>
+  <div><h3>Corte + barba</h3><p>El paquete completo. Sales listo para lo que sea.</p></div><b>RD$1,250</b><img src="https://images.unsplash.com/photo-1534297635766-a262cdcb8ee4?w=900&amp;q=76&amp;fm=jpg&amp;fit=crop&amp;auto=format" alt="" loading="lazy"></div><div class="fila-min" data-rv><span class="num">03</span>
+  <div><h3>Fade / degradado</h3><p>Del cero al alto, con la transición limpia. Aquí no se nota el escalón.</p></div><b>RD$1,000</b><img src="https://images.unsplash.com/photo-1605497788044-5a32c7078486?w=900&amp;q=76&amp;fm=jpg&amp;fit=crop&amp;auto=format" alt="" loading="lazy"></div><div class="fila-min" data-rv><span class="num">04</span>
+  <div><h3>Diseño o línea</h3><p>Lo que traigas en la cabeza, te lo hacemos a navaja.</p></div><b>RD$1,150</b><img src="https://images.unsplash.com/photo-1599351431202-1e0f0137899a?w=900&amp;q=76&amp;fm=jpg&amp;fit=crop&amp;auto=format" alt="" loading="lazy"></div><div class="fila-min" data-rv><span class="num">05</span>
+  <div><h3>Corte de niño</h3><p>Con paciencia y sin dramas. Menores de 12 años.</p></div><b>RD$700</b><img src="https://images.pexels.com/photos/7697673/pexels-photo-7697673.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=900" alt="" loading="lazy"></div></div>
 </div></section><section class="sec" id="reels" style="padding-top:0"><div class="w">
   <span class="rot">Vídeos</span>
   <h2 class="tit" data-titular><span class="linea"><span>De</span></span><span class="linea"><span><em>cerca</em></span></span></h2>
@@ -331,7 +340,7 @@ body{padding-top:0}
     <h2 class="tit" data-titular><span class="linea"><span>Reservar</span></span><span class="linea"><span><em>en un minuto</em></span></span></h2>
     <p class="baja" data-rv>Llenas esto y se abre WhatsApp con todo escrito. Te confirmamos en minutos.</p>
     
-    <div class="horario" data-rv><div><span>Horario</span><b>Hoy (lunes): 9 a. m.–8 p. m.</b></div><div><span>Dirección</span><b>C. 2A 6, Santo Domingo 10127 <a href="https://www.google.com/maps/search/?api=1&amp;query=Uomo+Barber+Club&amp;query_place_id=ChIJrZ9InDGJr44R1bWOiOHQEf4" target="_blank" rel="noopener" style="color:var(--a)">Cómo llegar →</a></b></div><div><span>WhatsApp</span><b>+18298963411</b></div></div>
+    <div class="horario" data-rv><div><span>Horario</span><b>Lunes: 9 a. m. a 8 p. m.<br>Martes y miércoles: 8 a. m. a 9 p. m.<br>Jueves: 8 a. m. a 4 p. m.<br>Viernes: por confirmar<br>Sábado: 9 a. m. a 9 p. m.<br>Domingo: 10 a. m. a 4 p. m.</b></div><div><span>Dirección</span><b>C. 2A 6, Santo Domingo <a href="https://www.google.com/maps/search/?api=1&amp;query=Uomo+Barber+Club&amp;query_place_id=ChIJrZ9InDGJr44R1bWOiOHQEf4" target="_blank" rel="noopener" style="color:var(--a)">Cómo llegar →</a></b></div><div><span>WhatsApp</span><b>829-896-3411</b></div></div>
   </div>
   <form class="form" id="formR" data-accion="Reservar cita" data-rv>
     <label>Nombre<input name="Nombre" required placeholder="¿Cómo te llamas?"></label>
@@ -352,10 +361,10 @@ body{padding-top:0}
   <div class="pie-gigante" style="margin-top:60px">Uomo Barber Club</div>
   <div class="pie-g">
     <div><b>Barbería</b>Cortes, fades y afeitado clásico con toalla caliente. Reserva tu turno por WhatsApp y llega sin esperar.</div>
-    <div><b>Horario</b>Hoy (lunes): 9 a. m.–8 p. m.</div>
-    <div><b>Contacto</b>+18298963411<br>Santo Domingo</div>
+    <div><b>Horario</b>Lunes: 9 a. m. a 8 p. m.<br>Martes y miércoles: 8 a. m. a 9 p. m.<br>Jueves: 8 a. m. a 4 p. m.<br>Viernes: por confirmar<br>Sábado: 9 a. m. a 9 p. m.<br>Domingo: 10 a. m. a 4 p. m.</div>
+    <div><b>Contacto</b>829-896-3411<br>Santo Domingo</div>
   </div>
-  <div class="pie-f"><span>© 2026 Uomo Barber Club</span><span>Hecha por Fábrica de Webs</span></div>
+  <div class="pie-f"><span>© 2027 Uomo Barber Club</span><span>Hecha por Jeremy Rojas · TheRojas AI Agency</span></div>
 </div></footer>
 <a class="flota" href="https://api.whatsapp.com/send?phone=18298963411&amp;text=%C2%A1Hola%20Uomo%20Barber%20Club%21%20Vi%20su%20p%C3%A1gina%20y%20quiero%20informaci%C3%B3n." target="_blank" rel="noopener" aria-label="WhatsApp"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2Zm5.8 14.2c-.2.7-1.4 1.3-2 1.4-.5.1-1.1.1-1.8-.1a13 13 0 0 1-5.9-5.2c-.4-.7-.9-1.6-.9-2.5 0-1 .5-1.5.7-1.7.2-.2.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 1.9c.1.2 0 .4-.1.5l-.4.5c-.1.2-.3.3-.1.6a9 9 0 0 0 3.9 3.3c.3.1.4.1.6-.1l.8-1c.2-.2.3-.2.6-.1l1.8.9c.3.1.4.2.5.3v1.1Z"/></svg></a>
 <div class="barra-p" id="barraP"><span id="barraN"></span><a class="btn btn-a" href="#reservar">Enviar pedido</a></div>
@@ -402,7 +411,7 @@ $$(".tab").forEach(t=>t.addEventListener("click",()=>{
   if(hayG) ScrollTrigger.refresh();
 }));
 let carro={};
-const fmt=n=>MON+(n%1===0?n.toLocaleString("es"):n.toFixed(2));
+const fmt=n=>MON+(n%1===0?n.toLocaleString("en-US"):n.toFixed(2));
 function pintar(){
   const ids=Object.keys(carro), n=ids.reduce((t,k)=>t+carro[k],0);
   const tot=ids.reduce((t,k)=>t+carro[k]*ITEMS.find(i=>i.id===k).v,0);
