@@ -542,7 +542,7 @@ $$("[data-encoge]").forEach(v=>gsap.to(v,{clipPath:"inset(6% 5% 6% 5% round 28px
 /* cifras que cuentan */
 $$("[data-cuenta]").forEach(el=>{ const fin=+el.dataset.cuenta, suf=el.dataset.suf||"", o={v:0};
   gsap.to(o,{v:fin,duration:2,ease:"power2.out",scrollTrigger:{trigger:el,start:"top 90%"},
-    onUpdate:()=>el.textContent=(fin%1?o.v.toFixed(1):Math.round(o.v))+suf}); });
+    onUpdate:()=>el.textContent=(fin%1?o.v.toFixed(1):Math.round(o.v).toLocaleString("en-US"))+suf}); });
 
 /* galería horizontal fijada (solo escritorio) */
 const hz=$("[data-horizontal]");
