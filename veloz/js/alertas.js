@@ -111,9 +111,9 @@ function notificarTelefono(texto) {
     if (!('Notification' in window) || Notification.permission !== 'granted') return;
     const opciones = { body: texto, icon: 'img/icono-192.png', badge: 'img/icono-192.png' };
     if (navigator.serviceWorker && navigator.serviceWorker.controller) {
-      navigator.serviceWorker.ready.then(registro => registro.showNotification('VELOZ', opciones));
+      navigator.serviceWorker.ready.then(registro => registro.showNotification('RavLoz', opciones));
     } else {
-      new Notification('VELOZ', opciones);
+      new Notification('RavLoz', opciones);
     }
   } catch (error) { /* sin notificaciones en este navegador */ }
 }

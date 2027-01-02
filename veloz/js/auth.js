@@ -16,7 +16,7 @@
  * matemáticas. La misma entrada siempre da el mismo código.
  */
 function hashClave(correo, clave) {
-  const texto = 'veloz:' + correo.toLowerCase() + ':' + clave;
+  const texto = 'ravloz:' + correo.toLowerCase() + ':' + clave;
   let h1 = 0xdeadbeef;
   let h2 = 0x41c6ce57;
   for (let i = 0; i < texto.length; i++) {

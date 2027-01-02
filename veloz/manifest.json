@@ -1,6 +1,6 @@
 {
-  "name": "VELOZ Marketplace",
-  "short_name": "VELOZ",
+  "name": "RavLoz",
+  "short_name": "RavLoz",
   "description": "Publica anuncios y contenido con IA en todas las apps a la vez, busca carros y piezas en todas y recibe alarmas.",
   "lang": "es-DO",
   "start_url": "./index.html",
